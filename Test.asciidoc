@@ -34,9 +34,11 @@ implementations.
 What does the overall design of JSimpleDB look like?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB is has these layers (in order from top to bottom): * The *Java
-model* (or **JSimpleDB**) layer * The *core API* layer * The *key/value
-store API* layer
+JSimpleDB is has these layers (in order from top to bottom):
+
+* The *Java model* (or **JSimpleDB**) layer
+* The *core API* layer
+* The *key/value store API* layer
 
 The JSimpleDB layer is what Java programmers normally deal with. It's
 main job is mapping an object-oriented, Java-centric presentation onto
@@ -99,7 +101,7 @@ developer-friendly, Java-centric view of the core API layer. You
 normally only need to deal with the JSimpleDB layer.
 
 At the JSimpleDB layer, the "schema" is implicitly defined by your
-**Java model classes**, which are identified by the @JSimpleClass
+**Java model classes**, which are identified by the `@JSimpleClass`
 annotation. To restate that: your set of Java model classes *is* your
 JSimpleDB schema; there is no separate schema "configuration" required.
 Under the covers of course, the JSimpleDB layer generates an appropriate
@@ -136,12 +138,18 @@ Fields and Types
 What simple types are supported?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB supports the following simple types out of the box: *
-Primitive types * Primitive wrapper types * References to Java model
-classes (or any wider type) * `Enum` types * Arrays of any simple type
-up to 255 dimensions (passed by value) * `java.lang.String` *
-`java.util.Date` * `java.util.UUID` * `java.util.File` *
-`java.util.regex.Pattern`
+JSimpleDB supports the following simple types out of the box:
+
+* Primitive types
+* Primitive wrapper types
+* References to Java model classes (or any wider type)
+* `Enum` types
+* Arrays of any simple type up to 255 dimensions (passed by value)
+* `java.lang.String`
+* `java.util.Date`
+* `java.util.UUID`
+* `java.util.File`
+* `java.util.regex.Pattern`
 
 [[can-i-create-my-own-simple-types]]
 Can I create my own simple types?
@@ -153,7 +161,7 @@ An easy way to create a custom type for any type that can be encoded as
 a `String` is to pass an appropriate Converter<T, String> to a new
 instance of StringEncodedType.
 
-You can also provide custom types annotated with @JFieldType on the
+You can also provide custom types annotated with `@JFieldType` on the
 classpath.
 
 [[how-are-enum-values-stored]]
@@ -198,15 +206,18 @@ Do I need a DAO layer?
 No.
 
 For a few operations such as creating a new instance and querying an
-index, you invoke methods on the current JTransaction.
+index, you invoke methods on the current `JTransaction`.
 
 Everything else can be normal Java, and all access methods can be either
 instance or static methods in your Java model classes.
 
 Let's take a simple example Java model with `Account` and `User` model
-classes. We have these requirements: * Every user must have an account *
-Usernames must be unique * We can efficiently find users by username *
-We can efficiently find all users associated with an account
+classes. We have these requirements:
+
+* Every user must have an account
+* Usernames must be unique
+* We can efficiently find users by username
+* We can efficiently find all users associated with an account
 
 Here's an what those classes might look like, including all the "DAO"
 methods you would need:
@@ -312,7 +323,7 @@ iterates over every `User` in the database. This makes the performance
 reality obvious.
 
 The more efficient thing to do would be to add an indexed derived field
-containing the lower case username, and an @OnChange method to keep it
+containing the lower case username, and an `@OnChange` method to keep it
 synchronized automatically:
 
 [source,java]
@@ -379,7 +390,7 @@ Indexes
 How do you query an index?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Using JTransaction.queryIndex().
+Using `JTransaction.queryIndex()`.
 
 Index queries are parameterized by the Java types you are interested in
 and type safe.
@@ -400,38 +411,37 @@ Key/Value Stores
 What requirements must the key/value store satisfy?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The key/value store must satisfy these criteria: * Provides consistent,
-ACID-compliant transactions * Supports data access via the KVStore
-interface: * Efficiently get, put, and remove keys * Efficiently find
-the next higher or lower key * Efficiently iterate a consecutive range
-keys in forward or reverse direction * Efficiently remove a contiguous
-range of keys
+The key/value store must satisfy these criteria:
 
-See the KVDatabase Javadoc for details.
+* Provides consistent, ACID-compliant transactions
+* Supports data access via the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVStore.html[KVStore] interface:
+** Efficiently get, put, and remove keys
+** Efficiently remove a contiguous range of keys
+** Efficiently find the next higher or lower key
+
+It must also support transactions; see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVDatabase.html[KVDatabase]
+for details.
 
 [[what-keyvalue-databases-are-supported]]
 What key/value databases are supported?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Currently the following key/value stores are supported: * Any
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL
-database] *
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB]
-*
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's
-Berkeley DB Java Edition] *
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html[LevelDB]
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html[Raft Distributed Database]
-* For testing, prototyping, and/or non durable usage: *
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html[In-memory
-database] *
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html[XML
-flat file database]
+Currently the following key/value stores are supported:
 
-Several other popular NoSQL databases are not compatible because of one
-or more of the following: * Keys are not sorted (instead, only hashed) *
-Keys have limited length (e.g., at most 64 or 128 bits) * ACID semantics
-not provided
+* Any http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL database]
+* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB]
+* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
+* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html[LevelDB]
+* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html[Raft Distributed Database]
+* For testing, prototyping, and/or non durable usage:
+** http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html[In-memory database]
+** http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html[XML flat file database]
+
+Several other popular NoSQL databases are not compatible because of one or more of the following:
+
+* Keys are not sorted (instead, only hashed)
+* Keys have limited length (e.g., at most 64 or 128 bits)
+* ACID semantics not provided
 
 [[why-does-jsimpledb-require-acid-semantics]]
 Why does JSimpleDB require ACID semantics?
@@ -454,8 +464,7 @@ this assumption wrong] (see also
 http://blog.foundationdb.com/7-things-that-make-google-f1-and-the-foundationdb-sql-layer-so-strikingly-similar[this]
 and http://blog.foundationdb.com/databases-at-14.4mhz[this]).
 
-Actually you can use one if you want to; you just need to make sure
-you understand how it affects index queries.
+Actually you can use one if you want to; you just need to make sure you understand how it affects you.
 
 [[data-storage-and-layout]]
 Data Storage and Layout
@@ -532,7 +541,7 @@ and removed fields will be deleted.
 If that's good enough for you, you don't need to do anything else.
 
 However, JSimpleDB also gives you an opportunity to perform schema
-change "fixups" if necessary, by invoking any @OnVersionChange methods
+change "fixups" if necessary, by invoking any `@OnVersionChange` methods
 on the object. All of the fields in the old version of the object
 (including fields about to be removed) are made available to this
 method.
@@ -548,14 +557,13 @@ and "downgrades" are handled exactly the same way.
 If you will have multiple versions of your code writing to the same
 database, then both versions will need to know how to handle an object
 version change from the other version. In this situation a phased
-upgrade process is recommended: * Upgrade nodes to understand both the
-old and new schema versions, but continue using the old schema * Upgrade
-nodes to start using using the new schema * (Optional) Force upgrade all
-remaining database objects, e.g., use CLI command:
-`eval foreach(all(), $x, $x.upgrade())` * (Optional) Garbage collect the
-old schema version from your database meta-data, e.g., use CLI command:
-`delete-schema-version 3` * (Optional) Remove support for the old schema
-version in your code
+upgrade process is recommended:
+
+* Upgrade nodes to understand both the old and new schema versions, but continue using the old schema
+* Upgrade nodes to start using using the new schema
+* (Optional) Force upgrade all remaining database objects, e.g., use CLI command: `eval foreach(all(), $x, $x.upgrade())`
+* (Optional) Garbage collect the old schema version from your database meta-data, e.g., use CLI command: `delete-schema-version 3`
+* (Optional) Remove support for the old schema version in your code
 
 This process allows for rolling schema upgrades across multiple nodes
 with no downtime.
@@ -573,18 +581,17 @@ What happens if a newer schema version removes a Java model class? How can I acc
 
 Objects created by older schema versions whose model class no longer
 exists will have type UntypedJObject. If needed, you can access their
-fields using the field introspection methods of the JTransaction class.
+fields using the field introspection methods of the `JTransaction` class.
 Typically, however, deleting a Java model class means you don't need or
 want the data anymore.
 
-You can encounter UntypedJObject instances in the following two
-situations: * As the value of a removed field in an @OnVersionChange
-schema update callback method when: * The older version contained the
-model class; and * The newer version does not * In index query results,
-when: * The older version contained the indexed field in a model class
-that was removed; and * UntypedJObject is assignable to the Java type
-requested by the query (e.g., you request all objects in the index of
-type `Object`).
+You can encounter UntypedJObject instances in the following two situations:
+* As the value of a removed field in an `@OnVersionChange` schema update callback method when:
+* The older version contained the model class; and
+* The newer version does not
+* In index query results, when:
+* The older version contained the indexed field in a model class that was removed; and
+* UntypedJObject is assignable to the Java type requested by the query (e.g., you request all objects in the index of type `Object`).
 
 Note that type safety is still preserved in all situations.
 
@@ -597,7 +604,7 @@ any references that would no longer be valid due to narrowing Java
 types.
 
 Of course, you have an opportunity to do something with the old, invalid
-references in your @OnVersionChange method.
+references in your `@OnVersionChange` method.
 
 [[what-happens-if-i-change-a-float-field-to-string-etc.]]
 What happens if I change a `float` field to `String`, etc.?
@@ -610,7 +617,7 @@ field to contain objects from multiple different schema versions.
 
 If you need to change a field's type, instead just add a new field with
 the new type and remove the old one with the old type, and do the
-appropriate type transformation in an @OnVersionChange method.
+appropriate type transformation in an `@OnVersionChange` method.
 
 [[how-would-i-handle-a-schema-change-that-splits-a-class-vehicle-into-car-and-truck-or-that-does-the-reverse]]
 How would I handle a schema change that splits a class `Vehicle` into `Car` and `Truck`? Or that does the reverse?
@@ -680,7 +687,7 @@ you must upgrade (or delete) them first, e.g., using the CLI command
 `eval foreach(all(), $x, $x.upgrade())`
 
 For simplicity, it is recommended to always upgrade objects after a
-schema change, so your @OnVersionChange methods only have to deal with
+schema change, so your `@OnVersionChange` methods only have to deal with
 one version change at a time.
 
 [[how-can-i-tell-what-schema-versions-are-in-use-by-objects-in-my-database]]
@@ -698,7 +705,7 @@ version four, you would say
 I changed my model classes and now new transactions are failing with SchemaMismatchException... now what do I do?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Simply declare a new schema version and add @OnVersionChange methods as
+Simply declare a new schema version and add `@OnVersionChange` methods as
 necessary to handle any required schema change fixups.
 
 [[how-do-i-declare-a-new-schema-version]]
