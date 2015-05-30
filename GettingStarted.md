@@ -62,7 +62,8 @@ Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/
   xmlns:p="http://www.springframework.org/schema/p"
   xmlns:c="http://www.springframework.org/schema/c"
   xsi:schemaLocation="
-    http://jsimpledb.googlecode.com/schema/jsimpledb http://archiecobbs.github.io/jsimpledb/src/xsd/jsimpledb-1.0.xsd
+    http://jsimpledb.googlecode.com/schema/jsimpledb
+      http://archiecobbs.github.io/jsimpledb/src/java/org/jsimpledb/spring/jsimpledb-1.0.xsd
     http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
     http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
 
