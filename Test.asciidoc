@@ -1,0 +1,737 @@
+:toc:
+:toc-placement!:
+
+toc::[]
+
+[[architecture]]
+Architecture
+~~~~~~~~~~~~
+
+[[is-jsimpledb-a-database]]
+Is JSimpleDB a database?
+++++++++++++++++++++++++
+
+JSimpleDB is a _persistence layer_ that sits between your Java
+application and some other, underlying key/value database. The
+underlying database is responsible for providing transactions and
+durably storing information. JSimpleDB provides all of the remaining
+features you expect from a "database" and more, including indexes, a
+command line tool, auto-generated Vaadin GUI, etc.
+
+With this design JSimpleDB can make persistence simple, natural, and
+completely type safe for a Java application, without sacrificing
+scalability or practical convenience.
+
+Almost every database in existence is, at its heart, just some form of
+key/value store. JSimpleDB let's the database do what it's really good
+at - storing key/value pairs - and takes over from there with the goal
+of providing an optimal experience Java programmers.
+
+Having said that, JSimpleDB also provides several key/value store
+implementations.
+
+[[what-does-the-overall-design-of-jsimpledb-look-like]]
+What does the overall design of JSimpleDB look like?
+++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+JSimpleDB is has these layers (in order from top to bottom): * The *Java
+model* (or **JSimpleDB**) layer * The *core API* layer * The *key/value
+store API* layer
+
+The JSimpleDB layer is what Java programmers normally deal with. It's
+main job is mapping an object-oriented, Java-centric presentation onto
+the simpler structure/field world of the Core API. In turn, the core API
+relies on the key/value store API to provide a basic sorted,
+transactional key/value store.
+
+*Key/Value Store API*
+
+The key/value Store API is very simple. Keys and values are arbitrary
+byte[] arrays, and keys are sorted lexicographically (with unsigned byte
+values). A key/value store supports transactions.
+
+*Core API Layer*
+
+The core API layer provides basic types, and concepts roughly analogous
+to the usual table, column, and row storage ideas, but instead calls
+those concepts **object type**, **field**, and **object**, respectively.
+However, this analogy is loose and there are some subtle but important
+differences. For example, two different object types can contain the
+same field. This allows you, for example, to index a field across
+multiple object types - even if the types are not in the same type
+hierarchy. For example, you can index a field corresponding to Java
+interface bean property.
+
+All core API fields have a strictly well-defined type, sort ordering,
+and serialized encoding as byte[] values (see FieldType). Along with
+"atomic" field types, the core API includes support for a few special
+field types, including reference types (i.e., "pointers"), identifier
+list "enum" types, lock-free counter types. The core API also supports
+user-defined types.
+
+In addition to the aforementioned *simple* field types, the core API
+layer also provides support for list, set, and map *complex* field
+types.
+
+Indexes on both simple and complex fields are supported, and composite
+indexes on multiple simple fields are supported.
+
+The set of all object types and their fields defines a **schema**. The
+core API allows multiple different schemas to exist at the same time in
+the same database; each schema has a unique integer **version**. As a
+consequence, all objects in the database are versioned. An object type
+may have different fields in different schema versions.
+
+All core API layer stored types (objects, fields, indexes, etc.) are
+identified by an integer **storage ID**, not by name. This allows names
+to change at a higher level without affecting the core API schema
+structure.
+
+Although written in Java, there's nothing inherently Java specific about
+the core API layer. The "objects" in the core API layer are just data
+structures: there is no explicit notion of class, inheritance, or
+methods (it is the job of the JSimpleDB layer to perform that mapping).
+
+*JSimpleDB Layer*
+
+The *JSimpleDB* layer sits on top of the core API layer. It provides the
+developer-friendly, Java-centric view of the core API layer. You
+normally only need to deal with the JSimpleDB layer.
+
+At the JSimpleDB layer, the "schema" is implicitly defined by your
+**Java model classes**, which are identified by the @JSimpleClass
+annotation. To restate that: your set of Java model classes *is* your
+JSimpleDB schema; there is no separate schema "configuration" required.
+Under the covers of course, the JSimpleDB layer generates an appropriate
+core API schema from your model classes and provides this to the core
+API layer.
+
+The JSimpleDB layer also does any necessary translation of core API
+values. For example, in the core API layer a "reference" is described by
+a 64-bit object identifier (see ObjId), whereas in the JSimpleDB layer a
+reference is a Java model object.
+
+[[why-is-the-core-api-layer-jsimpledb-layer-split-important]]
+Why is the core API layer / JSimpleDB layer split important?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+First, it allows complete flexibility in your Java model classes, while
+still providing well-defined semantics, strict type safety, and easy
+version migration, even in the face of arbitrary code refactoring (no
+small feat).
+
+Secondly, sometimes you want to inspect or modify data directly, without
+any "object orientedness", i.e., without the possibility of any Java
+model class methods being invoked as listeners or whatever. The core API
+lets you do this.
+
+The JSimpleDB command line interface (CLI) utility also supports this
+notion: it can run in either core API mode or JSimpleDB mode.
+
+[[fields-and-types]]
+Fields and Types
+~~~~~~~~~~~~~~~~
+
+[[what-simple-types-are-supported]]
+What simple types are supported?
+++++++++++++++++++++++++++++++++
+
+JSimpleDB supports the following simple types out of the box: *
+Primitive types * Primitive wrapper types * References to Java model
+classes (or any wider type) * `Enum` types * Arrays of any simple type
+up to 255 dimensions (passed by value) * `java.lang.String` *
+`java.util.Date` * `java.util.UUID` * `java.util.File` *
+`java.util.regex.Pattern`
+
+[[can-i-create-my-own-simple-types]]
+Can I create my own simple types?
++++++++++++++++++++++++++++++++++
+
+Yes, by writing a class that subclasses FieldType.
+
+An easy way to create a custom type for any type that can be encoded as
+a `String` is to pass an appropriate Converter<T, String> to a new
+instance of StringEncodedType.
+
+You can also provide custom types annotated with @JFieldType on the
+classpath.
+
+[[how-are-enum-values-stored]]
+How are `Enum` values stored?
++++++++++++++++++++++++++++++
+
+In the core API layer, `Enum` values are represented by EnumValue
+objects. In the JSimpleDB layer, they are represented by instances of
+the appropriate `Enum` Java model class.
+
+At the core layer, two enum types are considered equivalent if and only
+if they have the same (ordered) identifier list. This means you can move
+an `Enum` model class to a different package without requiring a schema
+change. However, if you add or change an `Enum` value, that forces a
+schema change.
+
+[[what-collection-types-are-supported]]
+What collection types are supported?
+++++++++++++++++++++++++++++++++++++
+
+Lists, Sets, and Maps.
+
+The element, key, and value can have any simple type. In the case of
+primitive types, null values will be disallowed.
+
+Lists have performance characteristics similar to `ArrayList`.
+
+[[querying-data]]
+Querying Data
+~~~~~~~~~~~~~
+
+[[does-jsimpledb-have-a-query-language]]
+Does JSimpleDB have a query language?
++++++++++++++++++++++++++++++++++++++
+
+No. All queries are done using normal Java.
+
+[[do-i-need-a-dao-layer]]
+Do I need a DAO layer?
+++++++++++++++++++++++
+
+No.
+
+For a few operations such as creating a new instance and querying an
+index, you invoke methods on the current JTransaction.
+
+Everything else can be normal Java, and all access methods can be either
+instance or static methods in your Java model classes.
+
+Let's take a simple example Java model with `Account` and `User` model
+classes. We have these requirements: * Every user must have an account *
+Usernames must be unique * We can efficiently find users by username *
+We can efficiently find all users associated with an account
+
+Here's an what those classes might look like, including all the "DAO"
+methods you would need: ```java
+
+@JSimpleClass public abstract class User implements JObject \{
+
+// Fields
+
+--------------------------------------------------
+// Get this user's username
+@JField(indexed = true, unique = true)
+@NotNull
+public abstract String getUsername();
+public abstract void setUsername(String username);
+
+// Get this user's account
+@NotNull
+public abstract Account getAccount();
+public abstract void setAccount(Account account);
+--------------------------------------------------
+
+// "DAO" methods
+
+--------------------------------------------------------------------------
+// Create new user
+public static User create() {
+    return JTransaction.getCurrent().create(User.class);
+}
+
+// Find user by username
+public static User getByUsername(String username) {
+    final NavigableSet<User> users = JTransaction.getCurrent().queryIndex(
+    String.class, "username", User.class).get(username);
+    return users != null ? users.iterator().next() : null;
+}
+--------------------------------------------------------------------------
+
+}
+
+@JSimpleClass public abstract class Account implements JObject \{
+
+// Fields
+
+------------------------------------------
+// Get the name of this account
+@NotNull
+public abstract String getName();
+public abstract void setName(String name);
+------------------------------------------
+
+// "DAO" methods
+
+----------------------------------------------------------------------
+// Create new account
+public static Account create() {
+    return JTransaction.getCurrent().create(Account.class);
+}
+
+// Get all users associated with this account
+public NavigableSet<User> getUsers() {
+    final NavigableSet<User> users = this.getTransaction().queryIndex(
+    User.class, "account", Account.class).asMap().get(this);
+    return users != null ? users : NavigableSets.<User>empty();
+}
+
+// Get all accounts
+public static NavigableSet<Account> getAll() {
+    return JTransaction.getCurrent().getAll(Account.class);
+}
+----------------------------------------------------------------------
+
+}```
+
+Congratulations, you're done! You've just configured an entire Java
+application persistence layer.
+
+[[how-do-i-do-aggregate-queries-like-avg-and-sum-and-things-like-group-by]]
+How do I do aggregate queries like `AVG()` and `SUM()` and things like
+`GROUP BY`?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+You write them yourself in Java.
+
+[[isnt-that-inconvenient]]
+Isn't that inconvenient?
+++++++++++++++++++++++++
+
+Yes and no.
+
+JSimpleDB believes that having everything done in maintainable Java code
+is worth the trade-off of having to write a few helper methods. Code is
+only written once, but it's maintained forever.
+
+Also, and perhaps more importantly, JSimpleDB makes it impossible to
+write a poorly performing query unless you explicitly write it that way
+yourself.
+
+For example, in SQL a query like
+`SELECT * FROM USER WHERE LOWER(USERNAME) = 'fred'` will require
+examining every row of the `USER` table __even if the USERNAME column is
+indexed__, because of the use of `LOWER()` in the `WHERE` clause.
+
+The problem is that it's not obvious that this query is going to be slow
+just by looking at it. Of course this is just a simple example, in the
+real world query performance can be much more obfuscated.
+
+In JSimpleDB, to implement that query, you'd have to write a loop that
+iterates over every `User` in the database. This makes the performance
+reality obvious.
+
+The more efficient thing to do would be to add an indexed derived field
+containing the lower case username, and an @OnChange method to keep it
+synchronized automatically:
+
+```java
+
+@JSimpleClass public abstract class User implements JObject \{
+
+// Fields
+
+--------------------------------------------------
+// Get this user's username
+@JField(indexed = true, unique = true)
+@NotNull
+public abstract String getUsername();
+public abstract void setUsername(String username);
+--------------------------------------------------
+
+// Derived fields
+
+------------------------------------------------------------------------------------
+// Get this user's lower case username - automatically kept in sync
+@JField(indexed = true)
+public abstract String getLowercaseUsername();
+protected abstract void setLowercaseUsername(String username);   // note: not public
+
+@OnChange("username")
+private void onUsernameChange(SimpleFieldChange<User, String> change) {
+    final String username = change.getNewValue();
+    this.setLowercaseUsername(username != null ? username.toLowerCase() : null);
+}
+------------------------------------------------------------------------------------
+
+// "DAO" methods
+
+-----------------------------------------------------------------------------------
+// Find users by lowercase username
+public static NavigableSet<User> getByLowercaseUsername(String lowercaseUsername) {
+    return JTransaction.getCurrent().queryIndex(
+    String.class, "lowercaseUsername", User.class).get(lowercaseUsername);
+}
+-----------------------------------------------------------------------------------
+
+}```
+
+[[can-i-query-by-any-java-type-what-about-interface-types]]
+Can I query by any Java type? What about interface types?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Yes and yes.
+
+[[how-do-i-do-database-joins]]
+How do I do database joins?
++++++++++++++++++++++++++++
+
+Instead of thinking in terms dictated by the database technology,
+JSimpleDB lets you think in more natural terms of sets, specifically
+NavigableSets, which provide efficient range queries, reverse ordering,
+etc.
+
+JSimpleDB also provides efficient union, intersection, and difference
+implementations (see NavigableSets). These operations provide the
+functionality of database joins.
+
+[[indexes]]
+Indexes
+~~~~~~~
+
+[[how-do-you-query-an-index]]
+How do you query an index?
+++++++++++++++++++++++++++
+
+Using JTransaction.queryIndex().
+
+Index queries are parameterized by the Java types you are interested in
+and type safe.
+
+[[what-happens-if-i-make-a-schema-change-that-simply-adds-or-removes-an-index-on-a-field]]
+What happens if I make a schema change that simply adds or removes an
+index on a field?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+JSimpleDB supports schema changes that add or remove indexes. If you do
+this, only objects whose schema versions have the field indexed will be
+found in the index.
+
+[[keyvalue-stores]]
+Key/Value Stores
+~~~~~~~~~~~~~~~~
+
+[[what-requirements-must-the-keyvalue-store-satisfy]]
+What requirements must the key/value store satisfy?
++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+The key/value store must satisfy these criteria: * Provides consistent,
+ACID-compliant transactions * Supports data access via the KVStore
+interface: * Efficiently get, put, and remove keys * Efficiently find
+the next higher or lower key * Efficiently iterate a consecutive range
+keys in forward or reverse direction * Efficiently remove a contiguous
+range of keys
+
+See the KVDatabase Javadoc for details.
+
+[[what-keyvalue-databases-are-supported]]
+What key/value databases are supported?
++++++++++++++++++++++++++++++++++++++++
+
+Currently the following key/value stores are supported: * Any
+http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL
+database] *
+http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB]
+*
+http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's
+Berkeley DB Java Edition] *
+http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html[LevelDB]
+* For testing, prototyping, and/or non durable usage: *
+http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html[In-memory
+database] *
+http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html[XML
+flat file database]
+
+Several other popular NoSQL databases are not compatible because of one
+or more of the following: * Keys are not sorted (instead, only hashed) *
+Keys have limited length (e.g., at most 64 or 128 bits) * ACID semantics
+not provided
+
+[[why-does-jsimpledb-require-acid-semantics]]
+Why does JSimpleDB require ACID semantics?
+++++++++++++++++++++++++++++++++++++++++++
+
+The philosophy behind JSimpleDB states that simplicity promotes solid,
+reliable, maintainable code. In particular, if the code is too
+complicated, it becomes unfeasible for developers to prove to themselves
+that the code is fully correct -- and of course if the developers can't
+ensure the code is fully correct, it won't magically become fully
+correct by itself. Stated another way, "complexity kills".
+
+A persistence technology that doesn't provide consistent, ACID-compliant
+transactions is just too difficult for programmers to reason about. In
+addition, recently there has been a change in the traditional belief
+that you can't have both ACID compliance and scalability: Google's
+Spanner database and FoundationDB are
+http://highscalability.com/blog/2012/9/24/google-spanners-most-surprising-revelation-nosql-is-out-and.html[proving
+this assumption wrong] (see also
+http://blog.foundationdb.com/7-things-that-make-google-f1-and-the-foundationdb-sql-layer-so-strikingly-similar[this]
+and http://blog.foundationdb.com/databases-at-14.4mhz[this]).
+
+[[data-storage-and-layout]]
+Data Storage and Layout
+~~~~~~~~~~~~~~~~~~~~~~~
+
+[[how-does-jsimpledb-encode-information-as-keys-and-values]]
+How does JSimpleDB encode information as keys and values?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+See http://archiecobbs.github.io/jsimpledb/LAYOUT.txt[LAYOUT.txt] for a
+basic overview.
+
+[[configuration]]
+Configuration
+~~~~~~~~~~~~~
+
+TODO
+
+[[schemas-and-versioning]]
+Schemas and Versioning
+~~~~~~~~~~~~~~~~~~~~~~
+
+[[do-schema-changes-affect-the-whole-database]]
+Do schema changes affect the whole database?
+++++++++++++++++++++++++++++++++++++++++++++
+
+No. JSimpleDB is designed to avoid any "whole database" operations that
+might limit scalability.
+
+Schema changes are applied on demand, on a per-object basis as objects
+are encountered during normal operation.
+
+[[what-happens-if-my-java-model-classes-change-wont-that-break-the-mapping-to-the-core-api-objects-and-fields]]
+What happens if my Java model classes change? Won't that break the
+mapping to the core API objects and fields?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+The short answer is: JSimpleDB always guarantees Java type safety, even
+in the face of arbitrary Java model class refactoring.
+
+JSimpleDB allow arbitrary code refactoring at the Java model layer, but
+if the generated core API schema changes in a structurally incompatible
+way due to some change in your model classes, JSimpleDB requires you to
+declare a new schema (by specifying a new schema version number).
+
+If you try to use an incompatible schema, you'll get a
+SchemaMismatchException when trying to open a new transaction.
+
+[[how-does-jsimpledb-know-that-some-older-version-of-my-code-had-a-different-schema]]
+How does JSimpleDB know that some older version of my code had a
+different schema?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+When you run code with a new schema version for the first time,
+JSimpleDB records the schema in the database. From that point onward,
+JSimpleDB will not allow the use of any other, incompatible schema with
+that same version number.
+
+[[what-happens-to-objects-created-by-an-older-schema-version-after-an-upgrade-to-a-newer-schema-version]]
+What happens to objects created by an older schema version after an
+upgrade to a newer schema version?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+After a schema change, your new code will create objects with the new
+schema version. Objects created by your old code will continue to exist
+in the database unchanged.
+
+[[what-happens-when-a-new-version-of-my-code-tries-to-read-an-object-created-by-an-old-version-of-my-code]]
+What happens when a new version of my code tries to read an object
+created by an old version of my code?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+When your new code first encounters an object with an older version
+number, the object will be automatically upgraded to the new schema
+version. Newly added fields will be initialized to their default values,
+and removed fields will be deleted.
+
+If that's good enough for you, you don't need to do anything else.
+
+However, JSimpleDB also gives you an opportunity to perform schema
+change "fixups" if necessary, by invoking any @OnVersionChange methods
+on the object. All of the fields in the old version of the object
+(including fields about to be removed) are made available to this
+method.
+
+[[what-happens-when-an-old-version-of-my-code-tries-to-read-an-object-created-by-a-new-version-of-my-code]]
+What happens when an old version of my code tries to read an object
+created by a new version of my code?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Same thing. JSimpleDB doesn't really care about the schema version
+numbers themselves; they are simply unique identifiers. So "upgrades"
+and "downgrades" are handled exactly the same way.
+
+If you will have multiple versions of your code writing to the same
+database, then both versions will need to know how to handle an object
+version change from the other version. In this situation a phased
+upgrade process is recommended: * Upgrade nodes to understand both the
+old and new schema versions, but continue using the old schema * Upgrade
+nodes to start using using the new schema * (Optional) Force upgrade all
+remaining database objects, e.g., use CLI command:
+`eval foreach(all(), $x, $x.upgrade())` * (Optional) Garbage collect the
+old schema version from your database meta-data, e.g., use CLI command:
+`delete-schema-version 3` * (Optional) Remove support for the old schema
+version in your code
+
+This process allows for rolling schema upgrades across multiple nodes
+with no downtime.
+
+[[how-will-newer-versions-of-my-code-know-how-to-properly-decode-objects-stored-by-older-versions]]
+How will newer versions of my code know how to properly decode objects
+stored by older versions?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+The core API layer records all of the schemas ever used in a database in
+the database meta-data, so it always knows how to decode any object.
+
+[[what-happens-if-a-newer-schema-version-removes-a-java-model-class-how-can-i-access-those-objects]]
+What happens if a newer schema version removes a Java model class? How
+can I access those objects?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Objects created by older schema versions whose model class no longer
+exists will have type UntypedJObject. If needed, you can access their
+fields using the field introspection methods of the JTransaction class.
+Typically, however, deleting a Java model class means you don't need or
+want the data anymore.
+
+You can encounter UntypedJObject instances in the following two
+situations: * As the value of a removed field in an @OnVersionChange
+schema update callback method when: * The older version contained the
+model class; and * The newer version does not * In index query results,
+when: * The older version contained the indexed field in a model class
+that was removed; and * UntypedJObject is assignable to the Java type
+requested by the query (e.g., you request all objects in the index of
+type `Object`).
+
+Note that type safety is still preserved in all situations.
+
+[[what-if-a-new-schema-changes-an-object-reference-to-have-a-narrower-java-type-wont-then-older-versions-of-the-class-violate-type-safety]]
+What if a new schema changes an object reference to have a narrower Java
+type? Won't then older versions of the class violate type safety?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+No, because during a schema upgrade JSimpleDB automatically eliminates
+any references that would no longer be valid due to narrowing Java
+types.
+
+Of course, you have an opportunity to do something with the old, invalid
+references in your @OnVersionChange method.
+
+[[what-happens-if-i-change-a-float-field-to-string-etc.]]
+What happens if I change a `float` field to `String`, etc.?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+JSimpleDB requires a certain amount of consistency between schema
+versions. In particular, a field cannot have two different types between
+schema versions. This restriction makes it possible for an index on a
+field to contain objects from multiple different schema versions.
+
+If you need to change a field's type, instead just add a new field with
+the new type and remove the old one with the old type, and do the
+appropriate type transformation in an @OnVersionChange method.
+
+[[how-would-i-handle-a-schema-change-that-splits-a-class-vehicle-into-car-and-truck-or-that-does-the-reverse]]
+How would I handle a schema change that splits a class `Vehicle` into
+`Car` and `Truck`? Or that does the reverse?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+These types of schema changes are tricky for any Java persistence
+framework. For example, there's no way to avoid visiting every `Vehicle`
+at some point to decide whether it needs to be a `Car` or a `Truck`.
+
+The easiest way to handle this scenario is to upgrade in two steps. In
+the first phase, all three classes exist (in the obvious inheritance
+arrangement), and your code knows how to handle all three. During this
+phase, a custom background upgrade thread iterates through every
+instance, deciding what to do with it, updating or replacing it as
+necessary. In the second phase, all objects have been transitioned to
+the new classes, so the old class(es) are no longer needed and can be
+removed.
+
+[[what-if-my-schema-change-requires-replacing-instances-of-one-class-with-instances-of-a-different-class-how-do-i-update-incoming-references]]
+What if my schema change requires replacing instances of one class with
+instances of a different class? How do I update incoming references?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+In JSimpleDB all reference fields are indexed, so you can simply query
+the index for each reference field that refers to the instance you are
+replacing, and then update those references.
+
+[[what-if-model-class-a-contains-a-reference-to-model-class-b-and-then-a-schema-change-deletes-class-b]]
+What if model class A contains a reference to model class B, and then a
+schema change deletes class B?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Then the Java type of the reference in class A will also have to change,
+otherwise your code won't compile, or schema generation will fail
+because class B isn't a model class.
+
+[[when-and-how-do-objects-get-upgraded-to-a-newer-schema-version]]
+When and how do objects get upgraded to a newer schema version?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Objects are upgraded automatically the first time your code attempts to
+read or write a field in the object.
+
+[[is-there-a-way-to-forcibly-upgrade-objects-to-the-current-schema-version]]
+Is there a way to forcibly upgrade objects to the current schema
+version?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Yes, JObject.upgrade() upgrades an object to the current schema version.
+
+From the CLI, you can upgrade every object by invoking
+`eval foreach(all(), $x, $x.upgrade())`.
+
+[[how-exactly-does-jsimpledb-prevent-me-from-reading-or-writing-a-field-incompatibly]]
+How exactly does JSimpleDB prevent me from reading or writing a field
+incompatibly?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Fields are expliclitly typed; each type has an associated FieldType
+implementation.
+
+[[will-my-database-get-cluttered-up-with-old-schema-versions-from-years-gone-by]]
+Will my database get cluttered up with old schema versions from years
+gone by?
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+You can use the CLI command `delete-schema-version` to remove a recorded
+schema version from the database.
+
+This operation will fail if any objects with that version still exist -
+you must upgrade (or delete) them first, e.g., using the CLI command
+`eval foreach(all(), $x, $x.upgrade())`
+
+For simplicity, it is recommended to always upgrade objects after a
+schema change, so your @OnVersionChange methods only have to deal with
+one version change at a time.
+
+[[how-can-i-tell-what-schema-versions-are-in-use-by-objects-in-my-database]]
+How can I tell what schema versions are in use by objects in my
+database?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+JSimpleDB keeps an internal index on object versions. Therefore, it's
+easy to query for which objects of which types have which versions.
+
+For example, in the CLI to find how many objects of type `Vehicle` have
+version four, you would say
+`eval count(all(Vehicle) & queryVersion().get(4))`.
+
+[[i-changed-my-model-classes-and-now-new-transactions-are-failing-with-schemamismatchexception...-now-what-do-i-do]]
+I changed my model classes and now new transactions are failing with
+SchemaMismatchException... now what do I do?
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Simply declare a new schema version and add @OnVersionChange methods as
+necessary to handle any required schema change fixups.
+
+[[how-do-i-declare-a-new-schema-version]]
+How do I "declare a new schema version"?
+++++++++++++++++++++++++++++++++++++++++
+
+The schema version must be provided explicitly when you configure a
+JSimpleDB instance.
+
+In addition, you need to give JSimpleDB permission to record a new
+schema version in the database (this is just an extra safety check). The
+`allowNewSchema` boolean parameter is supplied each time you create a
+new JSimpleDB transaction.

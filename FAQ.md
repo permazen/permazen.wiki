@@ -119,62 +119,62 @@ Here's an what those classes might look like, including all the "DAO" methods yo
 @JSimpleClass
 public abstract class User implements JObject {
 
-// Fields
+  // Fields
 
-// Get this user's username
-@JField(indexed = true, unique = true)
-@NotNull
-public abstract String getUsername();
-public abstract void setUsername(String username);
+    // Get this user's username
+    @JField(indexed = true, unique = true)
+    @NotNull
+    public abstract String getUsername();
+    public abstract void setUsername(String username);
 
-// Get this user's account
-@NotNull
-public abstract Account getAccount();
-public abstract void setAccount(Account account);
+    // Get this user's account
+    @NotNull
+    public abstract Account getAccount();
+    public abstract void setAccount(Account account);
 
-// "DAO" methods
+  // "DAO" methods
 
-// Create new user
-public static User create() {
-return JTransaction.getCurrent().create(User.class);
-}
+    // Create new user
+    public static User create() {
+        return JTransaction.getCurrent().create(User.class);
+    }
 
-// Find user by username
-public static User getByUsername(String username) {
-final NavigableSet<User> users = JTransaction.getCurrent().queryIndex(
-String.class, "username", User.class).get(username);
-return users != null ? users.iterator().next() : null;
-}
+    // Find user by username
+    public static User getByUsername(String username) {
+        final NavigableSet<User> users = JTransaction.getCurrent().queryIndex(
+        String.class, "username", User.class).get(username);
+        return users != null ? users.iterator().next() : null;
+    }
 }
 
 @JSimpleClass
 public abstract class Account implements JObject {
 
-// Fields
+  // Fields
 
-// Get the name of this account
-@NotNull
-public abstract String getName();
-public abstract void setName(String name);
+    // Get the name of this account
+    @NotNull
+    public abstract String getName();
+    public abstract void setName(String name);
 
-// "DAO" methods
+  // "DAO" methods
 
-// Create new account
-public static Account create() {
-return JTransaction.getCurrent().create(Account.class);
-}
+    // Create new account
+    public static Account create() {
+        return JTransaction.getCurrent().create(Account.class);
+    }
 
-// Get all users associated with this account
-public NavigableSet<User> getUsers() {
-final NavigableSet<User> users = this.getTransaction().queryIndex(
-User.class, "account", Account.class).asMap().get(this);
-return users != null ? users : NavigableSets.<User>empty();
-}
+    // Get all users associated with this account
+    public NavigableSet<User> getUsers() {
+        final NavigableSet<User> users = this.getTransaction().queryIndex(
+        User.class, "account", Account.class).asMap().get(this);
+        return users != null ? users : NavigableSets.<User>empty();
+    }
 
-// Get all accounts
-public static NavigableSet<Account> getAll() {
-return JTransaction.getCurrent().getAll(Account.class);
-}
+    // Get all accounts
+    public static NavigableSet<Account> getAll() {
+        return JTransaction.getCurrent().getAll(Account.class);
+    }
 }```
 
 Congratulations, you're done! You've just configured an entire Java application persistence layer.
@@ -204,34 +204,34 @@ The more efficient thing to do would be to add an indexed derived field containi
 @JSimpleClass
 public abstract class User implements JObject {
 
-// Fields
+  // Fields
 
-// Get this user's username
-@JField(indexed = true, unique = true)
-@NotNull
-public abstract String getUsername();
-public abstract void setUsername(String username);
+    // Get this user's username
+    @JField(indexed = true, unique = true)
+    @NotNull
+    public abstract String getUsername();
+    public abstract void setUsername(String username);
 
-// Derived fields
+  // Derived fields
 
-// Get this user's lower case username - automatically kept in sync
-@JField(indexed = true)
-public abstract String getLowercaseUsername();
-protected abstract void setLowercaseUsername(String username);   // note: not public
+    // Get this user's lower case username - automatically kept in sync
+    @JField(indexed = true)
+    public abstract String getLowercaseUsername();
+    protected abstract void setLowercaseUsername(String username);   // note: not public
 
-@OnChange("username")
-private void onUsernameChange(SimpleFieldChange<User, String> change) {
-final String username = change.getNewValue();
-this.setLowercaseUsername(username != null ? username.toLowerCase() : null);
-}
+    @OnChange("username")
+    private void onUsernameChange(SimpleFieldChange<User, String> change) {
+        final String username = change.getNewValue();
+        this.setLowercaseUsername(username != null ? username.toLowerCase() : null);
+    }
 
-// "DAO" methods
+  // "DAO" methods
 
-// Find users by lowercase username
-public static NavigableSet<User> getByLowercaseUsername(String lowercaseUsername) {
-return JTransaction.getCurrent().queryIndex(
-String.class, "lowercaseUsername", User.class).get(lowercaseUsername);
-}
+    // Find users by lowercase username
+    public static NavigableSet<User> getByLowercaseUsername(String lowercaseUsername) {
+        return JTransaction.getCurrent().queryIndex(
+        String.class, "lowercaseUsername", User.class).get(lowercaseUsername);
+    }
 }```
 
 #### Can I query by any Java type? What about interface types?
