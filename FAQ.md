@@ -1,5 +1,3 @@
-_(This page is under construction)_
-
 ## Architecture
 
 #### Is JSimpleDB a database?
@@ -10,33 +8,42 @@ With this design JSimpleDB can make persistence simple, natural, and completely 
 
 Almost every database in existence is, at its heart, just some form of key/value store. JSimpleDB let's the database do what it's really good at - storing key/value pairs - and takes over from there with the goal of providing an optimal experience Java programmers.
 
+Having said that, JSimpleDB does provide several key/value store implementations.
+
 #### What does the overall design of JSimpleDB look like?
 
-JSimpleDB is has two layers:
-  * The **core API** layer
+JSimpleDB is has these layers (in order from top to bottom):
   * The **Java model** (or **JSimpleDB**) layer
+  * The **core API** layer
+  * The **key/value store API** layer
 
-The JSimpleDB layer is what Java programmers normally deal with. The JSimpleDB layer relies on the core API layer to do most of the actual work.
+The JSimpleDB layer is what Java programmers normally deal with. It's main job is mapping an object-oriented, Java-centric presentation onto the simpler structure/field world of the Core API. In turn, the core API relies on the key/value store API to provide a basic sorted, transactional key/value store.
+
+**Key/Value Store API**
+
+The key/value Store API is very simple. Keys and values are arbitrary <code>byte[]</code> arrays, and keys are sorted lexicographically (with unsigned byte values). A key/value store supports transactions.
 
 **Core API Layer**
 
-The core API layer provides concepts roughly analogous to the usual table, column, and row storage concepts, but instead calls those concepts **object type**, **field**, and **object**, respectively. However, this analogy is loose and there are some subtle but important differences. For example, two different object types can contain the same field. This allows you, for example, to index a field across multiple object types - even if neither of those object types is a superclass of the other. For example, you can index a field corresponding Java interface bean property.
+The core API layer provides basic types, and concepts roughly analogous to the usual table, column, and row storage ideas, but instead calls those concepts **object type**, **field**, and **object**, respectively. However, this analogy is loose and there are some subtle but important differences. For example, two different object types can contain the same field. This allows you, for example, to index a field across multiple object types - even if the types are not in the same type hierarchy. For example, you can index a field corresponding to Java interface bean property.
 
-All core API fields have a strictly well-defined type, sort ordering, and serialized encoding (see <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html'><code>FieldType</code></a>). The core API includes built-in support for a few special field types, including reference types (i.e., "pointers"), identifier list "enum" types, lock-free counter types. The core API also supports user-defined types.
+All core API fields have a strictly well-defined type, sort ordering, and serialized encoding as <code>byte[]</code> values (see <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html'><code>FieldType</code></a>). Along with "atomic" field types, the core API includes support for a few special field types, including reference types (i.e., "pointers"), identifier list "enum" types, lock-free counter types. The core API also supports user-defined types.
 
-In addition to the atomic **simple** field types just mentioned, the core API layer also provides support for list, set, and map **complex** field types. Indexes on both simple and complex fields are supported, and composite indexes on multiple simple fields are supported.
+In addition to the aforementioned **simple** field types, the core API layer also provides support for list, set, and map **complex** field types.
 
-The set of all object types and their fields defines a **schema**. The core API allows multiple different schemas to exist at the same time in the same database; each schema has a unique integer **version**. As a consequence, all objects in the database are versioned. An object type may different fields in different schema versions.
+Indexes on both simple and complex fields are supported, and composite indexes on multiple simple fields are supported.
+
+The set of all object types and their fields defines a **schema**. The core API allows multiple different schemas to exist at the same time in the same database; each schema has a unique integer **version**. As a consequence, all objects in the database are versioned. An object type may have different fields in different schema versions.
 
 All core API layer stored types (objects, fields, indexes, etc.) are identified by an integer **storage ID**, not by name. This allows names to change at a higher level without affecting the core API schema structure.
 
-Although written in Java, there's nothing inherently Java specific about the core API layer. The "objects" in the core API layer are just data structures: there is no explicit notion of class, inheritance, or methods.
+Although written in Java, there's nothing inherently Java specific about the core API layer. The "objects" in the core API layer are just data structures: there is no explicit notion of class, inheritance, or methods (it is the job of the JSimpleDB layer to perform that mapping).
 
 **JSimpleDB Layer**
 
 The **JSimpleDB** layer sits on top of the core API layer. It provides the developer-friendly, Java-centric view of the core API layer. You normally only need to deal with the JSimpleDB layer.
 
-At the JSimpleDB layer, the "schema" is defined by your **Java model classes**; these are identified by the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JSimpleClass.html'><code>@JSimpleClass</code></a> annotation. To restate that: your set of Java model classes **is** your JSimpleDB schema; there is no separate schema "configuration" required. Under the covers of course, the JSimpleDB layer generates an appropriate core API schema from your model classes and provides this to the core API layer.
+At the JSimpleDB layer, the "schema" is implicitly defined by your **Java model classes**, which are identified by the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JSimpleClass.html'><code>@JSimpleClass</code></a> annotation. To restate that: your set of Java model classes **is** your JSimpleDB schema; there is no separate schema "configuration" required. Under the covers of course, the JSimpleDB layer generates an appropriate core API schema from your model classes and provides this to the core API layer.
 
 The JSimpleDB layer also does any necessary translation of core API values. For example, in the core API layer a "reference" is described by a 64-bit object identifier (see <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/ObjId.html'><code>ObjId</code></a>), whereas in the JSimpleDB layer a reference is a Java model object.
 
