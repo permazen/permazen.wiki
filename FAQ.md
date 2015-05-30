@@ -175,7 +175,8 @@ public abstract class Account implements JObject {
     public static NavigableSet<Account> getAll() {
         return JTransaction.getCurrent().getAll(Account.class);
     }
-}```
+}
+```
 
 Congratulations, you're done! You've just configured an entire Java application persistence layer.
 
@@ -232,7 +233,8 @@ public abstract class User implements JObject {
         return JTransaction.getCurrent().queryIndex(
         String.class, "lowercaseUsername", User.class).get(lowercaseUsername);
     }
-}```
+}
+```
 
 #### Can I query by any Java type? What about interface types?
 
