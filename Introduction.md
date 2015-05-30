@@ -465,7 +465,7 @@ In JSimpleDB reference fields, including sub-fields of a collection field, are a
     // Who considers me a friend?
     public Set<Person> whoConsidersMeAFriend() {
         return this.getTransaction().queryIndex(
-                  Person.class, "friends.element", Person.class).get(this);
+          Person.class, "friends.element", Person.class).get(this);
     }
 ```
 
@@ -511,9 +511,9 @@ Underneath the covers, every JSimpleDB model class, field, and composite index h
 
 In other words, storage IDs provide a level of indirection between your Java code and database identity, allowing your Java code to change more freely while also providing a flexible, controlled and well-defined way to update database contents (if necessary) when the schema does change. See [Schema Management](#Schema_Management.md) for more info on schema updates.
 
-Unless you specify them explicitly, JSimpleDB will auto-generate storage ID's for you based on the JSimpleDB name of the class, field, or composite index. So you normally do not need to bother with storage ID's.
+Unless you specify them explicitly, JSimpleDB will auto-generate storage ID's for you by hashing the name of the class, field, or composite index. So you normally do not need to bother with storage ID's.
 
-For classes and fields, the JSimpleDB name defaults to the class's simple name or the field's Java bean property name. Therefore, by default changing a class or getter method name will result in a schema change. To avoid unnecessary schema changes after simple name changes, you can explicitly set the name or the storage ID to its previous value in the corresponding annotation.
+For classes and fields, the JSimpleDB name defaults to the class's simple name or the field's Java bean property name. Therefore, by default, changing a class or getter method name will result in a schema change. To avoid unnecessary schema changes after simple name changes, you can explicitly set the name or the storage ID to its previous value in the corresponding annotation.
 
 The way that storage ID's are encoded requires fewer bytes for smaller values. Values up to 250 only require one byte; values up to 506 only require two bytes, values up to 65,786 only require three bytes, etc. The default auto-generation of storage ID's results in values that encode in three bytes, i.e., in the range 507-65786. To save a few bytes, you can assign storage ID's explicitly if you want to:
 
@@ -530,6 +530,7 @@ public abstract class Person implements JObject {
     @JSetField(storageId = 102, element = @JField(storageId = 103))
     public abstract Set<Person> getFriends();
 }
+```
 
 ## Indexing and Detecting Changes
 
