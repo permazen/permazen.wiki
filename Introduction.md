@@ -879,10 +879,10 @@ First, we count how many planets there are and then show them sorted by mass:
 ```
 Welcome to JSimpleDB. You are in JSimpleDB CLI Mode. Type `help' for help.
 
-JSimpleDB> import org.jsimpledb.demo.*              # works the same as Java's import statement
-JSimpleDB> eval count(all(Planet))                  # count how many planets there are
+JSimpleDB> import org.jsimpledb.demo.*      # works the same as Java's import statement
+JSimpleDB> eval count(all(Planet))          # count how many planets there are
 9
-JSimpleDB> eval foreach(                            # show all planets sorted by mass
+JSimpleDB> eval foreach(                    # show all planets sorted by mass
 ->   concat(
 ->     queryIndex(Planet, "mass", Float.class).asMap().values()),
 ->     $planet,
@@ -902,19 +902,19 @@ You can see the use of the built-in top-level functions `count()`, `all()`, `for
 
 Now let's set a few variables for some planets we are interested in:
 
-<blockquote><pre>
-JSimpleDB> eval $earth = filter(all(Planet), $x, $x.name.equals("Earth")).iterator().next()<br>
-org.jsimpledb.demo.Planet$$JSimpleDB@364ee37d<br>
-JSimpleDB> eval $earth.mass<br>
-5.97E24<br>
-JSimpleDB> eval $jupiter = filter(all(Planet), $x, $x.name.equals("Jupiter")).iterator().next()<br>
+```
+JSimpleDB> eval $earth = filter(all(Planet), $x, $x.name.equals("Earth")).iterator().next()
+org.jsimpledb.demo.Planet$$JSimpleDB@364ee37d
+JSimpleDB> eval $earth.mass
+5.97E24
+JSimpleDB> eval $jupiter = filter(all(Planet), $x, $x.name.equals("Jupiter")).iterator().next()
 org.jsimpledb.demo.Planet$$JSimpleDB@4cd452db
-</pre></blockquote>
+```
 
 Note Java bean properties can be accessed using dot-property notation. Let's show Jupiter's moons:
 
 ```
-JSimpleDB> eval $jupiter.satellites<
+JSimpleDB> eval $jupiter.satellites
 [org.jsimpledb.demo.Moon$$JSimpleDB@3963a1b8, org.jsimpledb.demo.Moon$$JSimpleDB@3c0e5477, ...
 ```
 
