@@ -8,7 +8,7 @@ With this design JSimpleDB can make persistence simple, natural, and completely 
 
 Almost every database in existence is, at its heart, just some form of key/value store. JSimpleDB let's the database do what it's really good at - storing key/value pairs - and takes over from there with the goal of providing an optimal experience Java programmers.
 
-Having said that, JSimpleDB does provide several key/value store implementations.
+Having said that, JSimpleDB also provides several key/value store implementations.
 
 #### What does the overall design of JSimpleDB look like?
 
