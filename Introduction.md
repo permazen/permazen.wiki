@@ -885,8 +885,8 @@ JSimpleDB> eval count(all(Planet))          # count how many planets there are
 JSimpleDB> eval foreach(                    # show all planets sorted by mass
 ->   concat(
 ->     queryIndex(Planet, "mass", Float.class).asMap().values()),
-->     $planet,
-->     print(String.format("Name: %-10s Mass: %.0f", $planet.name, $planet.mass)))
+->   $planet,
+->   print(String.format("Name: %-10s Mass: %.0f", $planet.name, $planet.mass)))
 Name: Pluto      Mass: 13099999664401168000000
 Name: Mercury    Mass: 330000001687677400000000
 Name: Mars       Mass: 642000016384680500000000
