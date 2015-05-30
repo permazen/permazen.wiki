@@ -569,44 +569,49 @@ In the example below, we monitor for changes in our set of friends and their age
 We keep all the code to maintain our custom "friends' average age" index in one place where it belongs - in the data object.
 
 ```java
-    // Get my friends' average age - value is always up to date!
-    public double getFriendsAverageAge() {
-        return (double)this.getFriendsAgeSum() / this.getNumFriends().get();
-    }
 
-    // Keep track of how many friends I have (without locking!)
-    protected abstract Counter getNumFriends();
+// Public methods
 
-    // Keep track of the sum of my friends' ages
-    protected abstract long getFriendsAgeSum();
-    protected abstract void setFriendsAgeSum(long ageSum);
+  // Get my friends' average age - value is always up to date!
+  public double getFriendsAverageAge() {
+      return (double)this.getFriendsAgeSum() / this.getNumFriends().get();
+  }
 
-    // Notify me when any of my friend's ages changes
-    @OnChange("friends.element.age")
-    private boolean onFriendAgeChange(SimpleFieldChange<Person, Integer> change) {
-        this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getOldValue() + change.getNewValue());
-    }
+// Internal methods
 
-    // Notify me when a friend is added
-    @OnChange("friends")
-    private boolean onFriendsAdd(SetFieldAdd<Person, Person> change) {
-        this.setFriendsAgeSum(this.getFriendsAgeSum() + change.getElement().getAge());
-        this.getNumFriends().adjust(1);
-    }
+  // Keep track of how many friends I have (without locking!)
+  protected abstract Counter getNumFriends();
 
-    // Notify me when a friend is removed
-    @OnChange("friends")
-    private boolean onFriendsRemove(SetFieldRemove<Person, Person> change) {
-        this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getElement().getAge());
-        this.getNumFriends().adjust(-1);
-    }
+  // Keep track of the sum of my friends' ages
+  protected abstract long getFriendsAgeSum();
+  protected abstract void setFriendsAgeSum(long ageSum);
 
-    // Notify me when friends is cleared
-    @OnChange("friends")
-    private boolean onFriendsClear(SetFieldClear<Person> change) {
-        this.getNumFriends().set(0);
-        this.setFriendsAgeSum(0);
-    }
+  // Notify me when any of my friend's ages changes
+  @OnChange("friends.element.age")
+  private boolean onFriendAgeChange(SimpleFieldChange<Person, Integer> change) {
+      this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getOldValue() + change.getNewValue());
+  }
+
+  // Notify me when a friend is added
+  @OnChange("friends")
+  private boolean onFriendsAdd(SetFieldAdd<Person, Person> change) {
+      this.setFriendsAgeSum(this.getFriendsAgeSum() + change.getElement().getAge());
+      this.getNumFriends().adjust(1);
+  }
+
+  // Notify me when a friend is removed
+  @OnChange("friends")
+  private boolean onFriendsRemove(SetFieldRemove<Person, Person> change) {
+      this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getElement().getAge());
+      this.getNumFriends().adjust(-1);
+  }
+
+  // Notify me when friends is cleared
+  @OnChange("friends")
+  private boolean onFriendsClear(SetFieldClear<Person> change) {
+      this.getNumFriends().set(0);
+      this.setFriendsAgeSum(0);
+  }
 ```
 
 This index is maintained as efficiently as possible: we are notified only when a meaningful change occurs, and the update is incremental (constant time) and immediate.
@@ -636,15 +641,15 @@ To support such usage, JSimpleDB provides the `Counter` field type, which holds 
 JSimpleDB provides notifications whenever a database object is created or deleted via the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/OnCreate.html'><code>@OnCreate</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/OnDelete.html'><code>@OnDelete</code></a> annotations:
 
 ```java
-    @OnCreate
-    private void gotCreated() {
-        System.out.println("Hello world");
-    }
+@OnCreate
+private void gotCreated() {
+    System.out.println("Hello world");
+}
 
-    @OnDelete
-    private void gotDeleted() {
-        System.out.println("Goodbye world");
-    }
+@OnDelete
+private void gotDeleted() {
+    System.out.println("Goodbye world");
+}
 ```
 
 Note that `@OnCreate` is not the same event as object construction. For exmaple, a deleted object can be `recreate()`d, in which case `@OnCreate` will be invoked again but no Java construtor will be invoked because the representative Java object already exists.
@@ -706,26 +711,26 @@ Here is what happens when an object with version X is read by the application se
 So the `@OnVersionChange` notification allows the object to handle the upgrade in a controlled manner. For example, suppose your application is at release 1.0 and uses schema version #1 which has this field containing a `Person`'s name in the form _Last, First_:
 
 ```java
-    public abstract String getName();
-    public abstract void setName(String name);
+public abstract String getName();
+public abstract void setName(String name);
 ```
 
 But in application release 2.0 you decided you needed separate last and first names, so you create schema version #2, replacing the `name` field with `lastName` and `firstName` fields. Then your release 2.0 code, with a new method to handle the schema change, might look like this:
 
 ```java
-    public abstract String getLastName();
-    public abstract void setLastName(String lastName);
+public abstract String getLastName();
+public abstract void setLastName(String lastName);
 
-    public abstract String getFirstName();
-    public abstract void setFirstName(String firstName);
+public abstract String getFirstName();
+public abstract void setFirstName(String firstName);
 
-    @OnVersionChange(oldVersion = 1, newVersion = 2)
-    private void splitNameField(Map<String, Object> oldValues) {
-        final String name = (String)oldValues.get("name");
-        final int comma = name.indexOf(',');
-        this.setLastName(name.substring(0, comma).trim());
-        this.setFirstName(name.substring(comma + 1).trim());
-    }
+@OnVersionChange(oldVersion = 1, newVersion = 2)
+private void splitNameField(Map<String, Object> oldValues) {
+    final String name = (String)oldValues.get("name");
+    final int comma = name.indexOf(',');
+    this.setLastName(name.substring(0, comma).trim());
+    this.setFirstName(name.substring(comma + 1).trim());
+}
 ```
 
 The `splitNameField()` method will be invoked when the `Person` object is upgraded, which happens just prior to the first field access. It ensures that the field is forward-migrated properly, and none of your other release 2.0 code will ever need to know anything about prior schema versions.
@@ -741,13 +746,13 @@ The combination of multiple nodes, no application downtime, and incremental upgr
 The answer is a multi-step migration process. First, create an intermediate software release 1.5 containing the downward migration `@OnVersionChange` handler:
 
 ```java
-    public abstract String getName();
-    public abstract void setName(String name);
+public abstract String getName();
+public abstract void setName(String name);
 
-    @OnVersionChange(oldVersion = 2, newVersion = 1)
-    private void joinNameField(Map<String, Object> oldValues) {
-        this.setName(oldValues.get("lastName") + ", " + oldValues.get("firstName"));
-    }
+@OnVersionChange(oldVersion = 2, newVersion = 1)
+private void joinNameField(Map<String, Object> oldValues) {
+    this.setName(oldValues.get("lastName") + ", " + oldValues.get("firstName"));
+}
 ```
 
 This new intermediate release 1.5 of your software still uses the original schema version #1, but it is now prepared to handle a schema version #2 object if it encounters one. Again, this handling is contained entirely in the data object.
@@ -798,21 +803,21 @@ With JSimpleDB, this is easy to do by following these steps:
 Here's an example:
 
 ```java
-    @OnChange("friends")
-    private boolean onFriendsChange(SetFieldChange<Person> change) {
-        this.revalidate();
-    }
+@OnChange("friends")
+private boolean onFriendsChange(SetFieldChange<Person> change) {
+    this.revalidate();
+}
 
-    @OnChange("enemies")
-    private boolean onEnemiesChange(SetFieldChange<Person> change) {
-        this.revalidate();
-    }
+@OnChange("enemies")
+private boolean onEnemiesChange(SetFieldChange<Person> change) {
+    this.revalidate();
+}
 
-    @Validate
-    private void checkForFrenemies() {
-        if (!NavigableSets.intersection(this.getFriends(), this.getEnemies()).isEmpty())
-            throw new ValidationException(this, "we don't allow frenemies");
-    }
+@Validate
+private void checkForFrenemies() {
+    if (!NavigableSets.intersection(this.getFriends(), this.getEnemies()).isEmpty())
+        throw new ValidationException(this, "we don't allow frenemies");
+}
 ```
 
 An important point here is that the validation constraint is only checked when required, i.e., when there is a change to `friends` or `enemies`.
@@ -824,13 +829,13 @@ In addition to JSR 303 validation and the `@Validate` annnotation, JSimpleDB als
 For example, this code would ensure all usernames were unique:
 
 ```java
-    @JSimpleClass
-    public class User implements JObject {
+@JSimpleClass
+public class User implements JObject {
 
-        @JField(indexed = true, unique = true)
-        public abstract String getUsername();
-        public abstract void setUsername(String username);
-    }
+    @JField(indexed = true, unique = true)
+    public abstract String getUsername();
+    public abstract void setUsername(String username);
+}
 ```
 
 #### Excluded Values
@@ -840,9 +845,9 @@ Often there is a special value or two that you want to exclude from a uniqueness
 For example:
 
 ```java
-    @JField(indexed = true, unique = true, uniqueExclude = { "NaN", "Infinity", "-Infinity" })
-    public abstract float getPriority();
-    public abstract void setPriority(float priority);
+@JField(indexed = true, unique = true, uniqueExclude = { "NaN", "Infinity", "-Infinity" })
+public abstract float getPriority();
+public abstract void setPriority(float priority);
 ```
 
 ## Spring Integration
@@ -871,27 +876,27 @@ The JSimpleDB CLI has these features:
 Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/demo/package-summary.html'>here</a>).
 
 First, we count how many planets there are and then show them sorted by mass:
-<blockquote><pre>
-Welcome to JSimpleDB. You are in JSimpleDB CLI Mode. Type `help' for help.<br>
-<br>
-JSimpleDB> import org.jsimpledb.demo.*              # works the same as Java's import statement<br>
-JSimpleDB> eval count(all(Planet))                  # count how many planets there are<br>
-9<br>
-JSimpleDB> eval foreach(                            # show all planets sorted by mass<br>
-->   concat(<br>
-->     queryIndex(Planet, "mass", Float.class).asMap().values()),<br>
-->     $planet,<br>
-->     print(String.format("Name: %-10s Mass: %.0f", $planet.name, $planet.mass)))<br>
-Name: Pluto      Mass: 13099999664401168000000<br>
-Name: Mercury    Mass: 330000001687677400000000<br>
-Name: Mars       Mass: 642000016384680500000000<br>
-Name: Venus      Mass: 4869999810916809000000000<br>
-Name: Earth      Mass: 5969999912619192000000000<br>
-Name: Uranus     Mass: 86800001317335690000000000<br>
-Name: Neptune    Mass: 101999998530235880000000000<br>
-Name: Saturn     Mass: 568000005560064000000000000<br>
+```
+Welcome to JSimpleDB. You are in JSimpleDB CLI Mode. Type `help' for help.
+
+JSimpleDB> import org.jsimpledb.demo.*              # works the same as Java's import statement
+JSimpleDB> eval count(all(Planet))                  # count how many planets there are
+9
+JSimpleDB> eval foreach(                            # show all planets sorted by mass
+->   concat(
+->     queryIndex(Planet, "mass", Float.class).asMap().values()),
+->     $planet,
+->     print(String.format("Name: %-10s Mass: %.0f", $planet.name, $planet.mass)))
+Name: Pluto      Mass: 13099999664401168000000
+Name: Mercury    Mass: 330000001687677400000000
+Name: Mars       Mass: 642000016384680500000000
+Name: Venus      Mass: 4869999810916809000000000
+Name: Earth      Mass: 5969999912619192000000000
+Name: Uranus     Mass: 86800001317335690000000000
+Name: Neptune    Mass: 101999998530235880000000000
+Name: Saturn     Mass: 568000005560064000000000000
 Name: Jupiter    Mass: 1897999959991329600000000000
-</pre></blockquote>
+```
 
 You can see the use of the built-in top-level functions `count()`, `all()`, `foreach()`, `concat()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
 
@@ -908,35 +913,35 @@ org.jsimpledb.demo.Planet$$JSimpleDB@4cd452db
 
 Note Java bean properties can be accessed using dot-property notation. Let's show Jupiter's moons:
 
-<blockquote><pre>
-JSimpleDB> eval $jupiter.satellites<br>
+```
+JSimpleDB> eval $jupiter.satellites<
 [org.jsimpledb.demo.Moon$$JSimpleDB@3963a1b8, org.jsimpledb.demo.Moon$$JSimpleDB@3c0e5477, ...
-</pre></blockquote>
+```
 
 Instead of their `toString()` values, let's show their names:
 
-<blockquote><pre>
-JSimpleDB> eval transform($jupiter.satellites, $x, $x.name)<br>
+```
+JSimpleDB> eval transform($jupiter.satellites, $x, $x.name)
 [Io, Europa, Ganymede, Callisto]
-</pre></blockquote>
+```
 
 The CLI extends regular Java operators with additional smarts. For example, the `&` operator, when applied to two `Set`s, will intersect them. For example, to find all moons of Jupiter above a certain mass:
 
-<blockquote><pre>
-JSimpleDB> eval $heavy_objects = filter(all(), $x, $x.mass >= 1e23)<br>
-[org.jsimpledb.demo.Star$$JSimpleDB@4bad1871, org.jsimpledb.demo.Planet$$JSimpleDB@511fc987, ...<br>
-JSimpleDB> eval transform($jupiter.satellites & $heavy_objects, $x, $x.name)<br>
+```
+JSimpleDB> eval $heavy_objects = filter(all(), $x, $x.mass >= 1e23)
+[org.jsimpledb.demo.Star$$JSimpleDB@4bad1871, org.jsimpledb.demo.Planet$$JSimpleDB@511fc987, ...
+JSimpleDB> eval transform($jupiter.satellites & $heavy_objects, $x, $x.name)
 [Ganymede, Callisto]
-</pre></blockquote>
+```
 
 Objects can be referred to using object ID literals, which have the form `@` followed by 16 hex digits:
 
-<blockquote><pre>
-JSimpleDB> eval $jupiter.objId<br>
-fc21bf0000000005<br>
-JSimpleDB> eval @fc21bf0000000005.name<br>
+```
+JSimpleDB> eval $jupiter.objId
+fc21bf0000000005
+JSimpleDB> eval @fc21bf0000000005.name
 Jupiter
-</pre></blockquote>
+```
 
 ## Vaadin GUI
 
