@@ -10,15 +10,13 @@ JSimpleDB also adds important new features that traditional databases don't prov
 
 In other words, for the most part JSimpleDB is not trying to create solutions where none existed before. Rather, it's trying to reimplement many of the same, well-tested ideas and algorithms used in traditional databases in a way that is simpler and more natural for Java programmers. So simplicity and maintainability are primary benefits, but as it happens, new solutions to some problems that traditional databases _don't_ solve for you also become easy and natural.
 
-### Table of Contents
-
-
-
 ## A Persistence Layer
 
 JSimpleDB is a _Java Persistence Layer_. It provides a Java-centric view of a transactional key/value database that you supply.
 
-JSimpleDB includes adapters for existing databases, such as [LevelDB](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB Java Edition](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html), as well as [in-memory](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html) and [XML flat file](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
+JSimpleDB includes adapters for existing databases, such as [LevelDB](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB Java Edition](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html).
+
+JSimpleDB also includes [RaftKVDatabase](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html), which is a distributed key/value database based on the Raft consensus algorithm, as well as [in-memory](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html) and [XML flat file](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
 
 ### "Normal" Java vs. "Persistence" Java
 
@@ -41,29 +39,30 @@ Most importantly, JSimpleDB does all of this while remaining **completely type s
 
 JSimpleDB itself is configured using just <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/package-summary.html'>a few Java annotations</a>. For example:
 ```java
-
 @JSimpleClass
 public abstract class Person implements JObject {
 
-// My age
-public abstract int getAge();
-public abstract void setAge(int age);
+    // My age
+    public abstract int getAge();
+    public abstract void setAge(int age);
 
-// My friends
-public abstract Set<Person> getFriends();
-}```
+    // My friends
+    public abstract Set<Person> getFriends();
+}
+```
 
 Of note:
-  * We are defining a database object type `Person` that has two fields:
-    * An `int` field named `age` of type `int`
-    * A `Set` field named `friends` with element type `Person`
-  * There is no setter method for the `friends` set
-    * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
-  * The model class is `abstract`
-    * JSimpleDB will generate a concrete subclass that overrides the declared bean property methods at runtime
-    * JSimpleDB ensures the generated subclass will implement <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
-  * `Person` is declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
-    * This makes life easier, but there is no requirement that the model class extend or implement anything
+
+* We are defining a database object type `Person` that has two fields:
+** An `int` field named `age` of type `int`
+** A `Set` field named `friends` with element type `Person`
+* There is no setter method for the `friends` set
+** Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
+* The model class is `abstract`
+** JSimpleDB will generate a concrete subclass that overrides the declared bean property methods at runtime
+** JSimpleDB ensures the generated subclass will implement <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
+* `Person` is declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
+** This makes life easier, but there is no requirement that the model class extend or implement anything
 
 ### Field Types
 
@@ -88,21 +87,22 @@ The supported complex field types are `Set` (actually `NavigableSet`), `List`, a
 The complex field types support any simple field type for their **sub-field(s)**, i.e., the `Set` and `List` element, and `Map` key and value.
 
 In the case of complex fields with primitive sub-field type, both true primitive and primitive wrapper types are supported. In the former case, null values are not allowed:
-```java
 
+```java
 @JSimpleClass
 public abstract class Person implements JObject {
 
-public abstract Set<Integer> wrapperSet();      // element type is java.lang.Integer
+    public abstract Set<Integer> wrapperSet();      // element type is java.lang.Integer
 
-@JField(type = "int")
-public abstract Set<Integer> primitiveSet();    // element type is int
+    @JField(type = "int")
+    public abstract Set<Integer> primitiveSet();    // element type is int
 
-public void test() {
-this.wrapperSet().add(null);        // OK
-this.primitiveSet().add(null);      // IllegalArgumentException!
+    public void test() {
+        this.wrapperSet().add(null);        // OK
+        this.primitiveSet().add(null);      // IllegalArgumentException!
+    }
 }
-}```
+```
 
 #### Counter Fields
 
@@ -125,44 +125,45 @@ If you try to access a `Person` object in a new transaction when that `Person` h
 To get all persistent `Person`s:
 
 ```java
-
-// Get all people
-public static Set<Person> getAll() {
-return JTransaction.getCurrent().getAll(Person.class);
-}```
+    // Get all people
+    public static Set<Person> getAll() {
+        return JTransaction.getCurrent().getAll(Person.class);
+    }
+```
 
 The parameter to `JTransaction.getAll()` can be any Java type, including interface types, e.g.:
-```java
 
-// Get all objects that implement the HasName interface
-public static Set<HasName> getAllNamed() {
-return JTransaction.getCurrent().getAll(HasName.class);
-}```
+```java
+    // Get all objects that implement the HasName interface
+    public static Set<HasName> getAllNamed() {
+        return JTransaction.getCurrent().getAll(HasName.class);
+    }
+```
 
 All objects have an internal 64-bit object ID which is represented by the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if you want to:
 
 ```java
-
-public static Person find(ObjId id) {
-return JTransaction.getCurrent().getJObject(id, Person.class);
-}```
+    public static Person find(ObjId id) {
+        return JTransaction.getCurrent().getJObject(id, Person.class);
+    }
+```
 
 ### Object Lifecycle
 
 To create a `Person`, invoke `create()` on a <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
 
 ```java
-
-// Create a Person
-public static Person create() {
-return JTransaction.getCurrent().create(Person.class);
-}```
+    // Create a Person
+    public static Person create() {
+        return JTransaction.getCurrent().create(Person.class);
+    }
+```
 
 To delete a `Person`:
 
 ```java
-
-person.delete();```
+person.delete();
+```
 
 The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `JObject`, but life is a easier if they are.
 
@@ -198,15 +199,16 @@ See <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/inde
 ### Indexes
 
 Given the above `Person` class with no indexes configured, if you wanted to calculate whether any `Person` having a specific age existed, you would have to write this code:
-```java
 
-public boolean existsPersonOfAge(int age) {
-for (Person person : Person.getAll()) {
-if (person.getAge() == age)
-return true;
-}
-return false;
-}```
+```java
+    public boolean existsPersonOfAge(int age) {
+        for (Person person : Person.getAll()) {
+            if (person.getAge() == age)
+                return true;
+        }
+        return false;
+    }
+```
 
 Having to write that code is a _good_ thing: JSimpleDB is exposing the underlying performance reality and forcing the developer to confront the fact that the cost of calculating this function is an iteration over every `Person` in the database. With other persistence layers such as JPA, this cost would be hidden - the number of database rows visited is decided elsewhere and completely non-obvious from looking at Java code.
 
@@ -215,52 +217,52 @@ With a large database, such a whole database iteration could be impractically sl
 Of course this is the perfect situation for an **index** on the `age` field. Here we create one by adding `indexed = true` to the `@JField` annotation:
 
 ```java
+    // My age - now indexed!
+    @JField(indexed = true)
+    public abstract int getAge();
+    public abstract void setAge(int age);
 
-// My age - now indexed!
-@JField(indexed = true)
-public abstract int getAge();
-public abstract void setAge(int age);
-
-public boolean existsPersonOfAge(int age) {
-return JTransaction.getCurrent().queryIndex(
-Person.class, "age", Integer.class).asMap().containsKey(age);
-}```
+    public boolean existsPersonOfAge(int age) {
+        return JTransaction.getCurrent().queryIndex(
+          Person.class, "age", Integer.class).asMap().containsKey(age);
+    }
+```
 
 Now it's obvious by inspection that this query will run efficiently.
 
 An index on a single field is basically just a mapping from each field value to the set of all objects having that value in the field. JSimpleDB simple indexes implement the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/index/Index.html'><code>Index</code></a> interface. This allows viewing the index as either a map from value to the set of objects with that value in the field:
 
 ```java
-
-public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
-return JTransaction.getCurrent().queryIndex(Person.class, "age", Integer.class).asMap();
-}```
+    public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
+        return JTransaction.getCurrent().queryIndex(Person.class, "age", Integer.class).asMap();
+    }
+```
 
 ...or as a set of (value, object) pairs:
 
 ```java
-
-public static NavigableSet<Tuple2<Integer, Person>> queryPersonAges() {
-return JTransaction.getCurrent().queryIndex(Person.class, "age", Integer.class).asSet();
-}```
+    public static NavigableSet<Tuple2<Integer, Person>> queryPersonAges() {
+        return JTransaction.getCurrent().queryIndex(Person.class, "age", Integer.class).asSet();
+    }
+```
 
 The `Person.class` and `Integer.class` parameters accomplish two goals: first, they provide compile-time type safety and allow JSimpleDB to verify the actual indexed types at runtime. Secondly, they allow you to narrow or widen the type to suit your needs.
 
 For example, if `HappyPerson extends Person` and you only want to find happy people of a certain age, you can do this:
 
 ```java
-
-public static NavigableMap<Integer, NavigableSet<HappyPerson>> queryHappyPersonAges() {
-return JTransaction.getCurrent().queryIndex(HappyPerson.class, "age", Integer.class).asMap();
-}```
+    public static NavigableMap<Integer, NavigableSet<HappyPerson>> queryHappyPersonAges() {
+        return JTransaction.getCurrent().queryIndex(HappyPerson.class, "age", Integer.class).asMap();
+    }
+```
 
 Or, suppose your schema has evolved over time and the old superclass `Mammal` which `Person` used to extend no longer exists, but you still have some leftover non-human `Mammal`'s in your database and you want to include them in the index query. Then you can do this:
 
 ```java
-
-public static NavigableMap<Integer, NavigableSet<JObject>> queryObjectAges() {
-return JTransaction.getCurrent().queryIndex(JObject.class, "age", Integer.class).asMap();
-}```
+    public static NavigableMap<Integer, NavigableSet<JObject>> queryObjectAges() {
+        return JTransaction.getCurrent().queryIndex(JObject.class, "age", Integer.class).asMap();
+    }
+```
 
 Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` field access method.
 
@@ -269,86 +271,87 @@ Since your old `Mammal` class is long gone, the old `Mammal` objects will appear
 Since index maps are `NavigableMap`s, you can efficiently find the minimum or maximum value, create a restricted range of values, iterate values in forward or reverse order, etc.
 
 ```java
-
-public static int getMaximumAge() {
-NavigableMap<Integer, NavigableSet<Person>> index = Person.queryPersonAges();
-return !index.isEmpty() ? index.lastKey() : -1;
-}```
+    public static int getMaximumAge() {
+        NavigableMap<Integer, NavigableSet<Person>> index = Person.queryPersonAges();
+        return !index.isEmpty() ? index.lastKey() : -1;
+    }
+```
 
 Since we have a `NavigableSet<Person>`, you may be wondering what sort order applies to `Person`. JSimpleDB sorts database objects by their type (i.e., Java class), and then by their unique object ID (the object ID is available via `JObject.getObjId()`). Object IDs are opaque 64-bit values. Newly created objects get a randomly generated value which avoids distributed database contention that would otherwise occur with an auto-increment counter.
 
 #### Complex Field Indexes
 
 You can also index complex fields, by indexing the `element` sub-field of a `Set` or `List`, or the `key` or `value` sub-field of a `Map`. For example:
-```java
 
+```java
 @JSimpleClass
 public abstract class Student implements JObject {
 
-// Database Fields
+  // Database Fields
 
-// The classes this student is attending
-@JSetField(element = @JField(indexed = true))
-public abstract Set<LectureClass> getLectureClasses();
+    // The classes this student is attending
+    @JSetField(element = @JField(indexed = true))
+    public abstract Set<LectureClass> getLectureClasses();
 
-// This student's ranking of his/her teachers
-@JListField(element = @JField(indexed = true))
-public abstract List<Teacher> getTeacherRankings();
+    // This student's ranking of his/her teachers
+    @JListField(element = @JField(indexed = true))
+    public abstract List<Teacher> getTeacherRankings();
 
-// This student's test scores
-@JMapField(key = @JField(indexed = true), value = @JField(indexed = true))
-public abstract Map<Test, Float> getTestScores();
+    // This student's test scores
+    @JMapField(key = @JField(indexed = true), value = @JField(indexed = true))
+    public abstract Map<Test, Float> getTestScores();
 
-// Index Query Methods
+  // Index Query Methods
 
-// Map classes to students in the class
-public static NavigableMap<LectureClass, NavigableSet<Student>> queryStudentsByLectureClass() {
-return JTransaction.getCurrent().queryIndex(
-Student.class, "lectureClasses.element", LectureClass.class).asMap();
+    // Map classes to students in the class
+    public static NavigableMap<LectureClass, NavigableSet<Student>> queryStudentsByLectureClass() {
+        return JTransaction.getCurrent().queryIndex(
+          Student.class, "lectureClasses.element", LectureClass.class).asMap();
+    }
+
+    // Map teacher to students that rank the teacher
+    public static NavigableMap<Teacher, Student> queryStudentsRankings() {
+        return JTransaction.getCurrent().queryIndex(
+          Student.class, "teacherRankings.element", Teacher.class).asMap();
+    }
+
+    // Map tests to students who have taken the test
+    public static NavigableMap<Test, NavigableSet<Student>> queryStudentsByTest() {
+        return JTransaction.getCurrent().queryIndex(
+          Student.class, "testScores.key", Test.class).asMap();
+    }
+
+    // Map tests scores to the students who got that score on some test
+    public static NavigableMap<Float, NavigableSet<Student>> queryStudentsByTestScore() {
+        return JTransaction.getCurrent().queryIndex(
+          Student.class, "testScores.value", Float.class).asMap();
+    }
 }
-
-// Map teacher to students that rank the teacher
-public static NavigableMap<Teacher, Student> queryStudentsRankings() {
-return JTransaction.getCurrent().queryIndex(
-Student.class, "teacherRankings.element", Teacher.class).asMap();
-}
-
-// Map tests to students who have taken the test
-public static NavigableMap<Test, NavigableSet<Student>> queryStudentsByTest() {
-return JTransaction.getCurrent().queryIndex(
-Student.class, "testScores.key", Test.class).asMap();
-}
-
-// Map tests scores to the students who got that score on some test
-public static NavigableMap<Float, NavigableSet<Student>> queryStudentsByTestScore() {
-return JTransaction.getCurrent().queryIndex(
-Student.class, "testScores.value", Float.class).asMap();
-}
-}```
+```
 
 In JSimpleDB, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html'><code>@JField</code></a> annotations are actually unnecessary except for `testScores.value`.
 
 Indexes are a perfect way to provide Java access to both sides of a one-to-many, many-to-one, or many-to-many relationship without there having to actually be any redundant information: you just query the index for the "inverse" side of the relationship:
 
 ```java
-
 @JSimpleClass
 public abstract class User implements JObject {
 
-// Get this user's account
-public abstract Account getAccount();
-public abstract void setAccount(Account account);
+    // Get this user's account
+    public abstract Account getAccount();
+    public abstract void setAccount(Account account);
 }
 
 @JSimpleClass
 public abstract class Account implements JObject {
 
-// Get all users with this account
-public NavigableSet<User> getUsers() {
-return this.getTransaction().queryIndex(
-User.class, "account", Account.class).asMap().get(this);
+    // Get all users with this account
+    public NavigableSet<User> getUsers() {
+        return this.getTransaction().queryIndex(
+          User.class, "account", Account.class).asMap().get(this);
+    }
 }
-}```
+```
 
 Contrast with JPA, where it's possible for e.g., `parent.getChildren()` and `child.getParent()` to get out of sync.
 
@@ -357,33 +360,35 @@ In JSimpleDB, indexes are always up-to-date, reflecting the current transaction 
 #### Composite Indexes
 
 JSimpleDB also supports composite indexes. A composite index is an index on more than one field. Composite indexes are mainly useful when you need to efficiently sort on multiple fields at once:
-```java
 
+```java
 @JSimpleClass(compositeIndexes =
-@JCompositeIndex(name = "byName", fields = { "lastName", "firstName" }))
+  @JCompositeIndex(name = "byName", fields = { "lastName", "firstName" }))
 public abstract class Person implements JObject {
 
-public abstract String getLastName();
-public abstract void setLastName(String lastName);
+    public abstract String getLastName();
+    public abstract void setLastName(String lastName);
 
-public abstract String getFirstName();
-public abstract void setFirstName(String firstName);
+    public abstract String getFirstName();
+    public abstract void setFirstName(String firstName);
 
-// Get Person's sorted by last name, then first name
-public static Index2<String, String, Person> queryByLastNameFirstName() {
-return JTransaction.getCurrent().queryCompositeIndex(Person.class, "byName", String.class, String.class);
+    // Get Person's sorted by last name, then first name
+    public static Index2<String, String, Person> queryByLastNameFirstName() {
+        return JTransaction.getCurrent().queryCompositeIndex(Person.class, "byName", String.class, String.class);
+    }
 }
-}```
+```
 
 A composite index on two fields is returned as an <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/index/Index2.html'><code>Index2</code></a>, a composite index on three fields is returned as an <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/index/Index2.html'><code>Index3</code></a>, etc.
 
 Any higher-order index can be viewed as a lower-ordered index on any prefix of its indexed fields, e.g.:
-```java
 
-// Maps each last name to the set of all associated first names
-public static NavigableMap<String, NavigableSet<String>> queryNamesLastFirst() {
-return Person.queryByLastNameFirstName().asIndex().asMap();
-}```
+```java
+    // Maps each last name to the set of all associated first names
+    public static NavigableMap<String, NavigableSet<String>> queryNamesLastFirst() {
+        return Person.queryByLastNameFirstName().asIndex().asMap();
+    }
+```
 
 #### Non-Unique Complex Field Indexes
 
@@ -392,30 +397,31 @@ The `List` element and `Map` value complex sub-fields are special, because their
 Therefore, indexes on these two complex sub-fields can also be viewed as a type of composite index, where the "extra" field is the distinguishing value, i.e., the list index or map key.
 
 For example:
-```java
 
+```java
 @JSimpleClass
 public abstract class Student implements JObject {
 
-// This student's ranking of his/her teachers
-public abstract List<Teacher> getTeacherRankings();
+    // This student's ranking of his/her teachers
+    public abstract List<Teacher> getTeacherRankings();
 
-// This student's test scores
-@JMapField(value = @JField(indexed = true))
-public abstract Map<Test, Float> getTestScores();
+    // This student's test scores
+    @JMapField(value = @JField(indexed = true))
+    public abstract Map<Test, Float> getTestScores();
 
-// Map teacher to students that rank the teacher AND the coresponding rank(s)
-public static Index2<Teacher, Student, Integer> queryStudentsRankings() {
-return JTransaction.getCurrent().queryListElementIndex(     // instead of querySimpleField()
-Student.class, "teacherRankings.element", Teacher.class);
+    // Map teacher to students that rank the teacher AND the coresponding rank(s)
+    public static Index2<Teacher, Student, Integer> queryStudentsRankings() {
+        return JTransaction.getCurrent().queryListElementIndex(     // instead of querySimpleField()
+          Student.class, "teacherRankings.element", Teacher.class);
+    }
+
+    // Map tests scores to the students who got that score on some test AND the test(s)
+    public static Index2<Float, Student, Test> queryStudentsByTestScore() {
+        return JTransaction.getCurrent().queryMapValueIndex(        // instead of querySimpleField()
+          Student.class, "testScores.value", Float.class, Test.class);
+    }
 }
-
-// Map tests scores to the students who got that score on some test AND the test(s)
-public static Index2<Float, Student, Test> queryStudentsByTestScore() {
-return JTransaction.getCurrent().queryMapValueIndex(        // instead of querySimpleField()
-Student.class, "testScores.value", Float.class, Test.class);
-}
-}```
+```
 
 ### Joins
 
@@ -426,28 +432,28 @@ We just need to somehow intersect the set of that `Person`'s friends with the se
 First we need to make sure `friends` is declared as a `NavigableSet` (which is what it really is):
 
 ```java
-
-// My friends
-public abstract NavigableSet<Person> getFriends();```
+    // My friends
+    public abstract NavigableSet<Person> getFriends();
+```
 
 Then we just do the "join" via set intersection:
 
 ```java
+    // Get all of my friends who are the specified age
+    public NavigableSet<Person> getFriendOfAge(int age) {
 
-// Get all of my friends who are the specified age
-public NavigableSet<Person> getFriendOfAge(int age) {
+        // Get all Person's of age 'age', whoever they are
+        final NavigableSet<Person> peopleOfAge = this.queryPersonAges().get(age);
+        if (peopleOfAge == null)
+            return NavigableSets.<Person>empty();
 
-// Get all Person's of age 'age', whoever they are
-final NavigableSet<Person> peopleOfAge = this.queryPersonAges().get(age);
-if (peopleOfAge == null)
-return NavigableSets.<Person>empty();
+        // Get all of my friends
+        final NavigableSet<Person> myFriends = this.getFriends();
 
-// Get all of my friends
-final NavigableSet<Person> myFriends = this.getFriends();
-
-// Return the intersection
-return NavigableSets.intersection(peopleOfAge, myFriends);
-}```
+        // Return the intersection
+        return NavigableSets.intersection(peopleOfAge, myFriends);
+    }
+```
 
 Reasoning about sets and operations like intersection, union, and difference is straightforward. The <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/util/NavigableSets.html'><code>NavigableSets</code></a> utility class provides efficient methods for set intersection, union, and difference. The sets must have comparable elements and a consistent sort order for those elements (this property is what allows the intersection operation to be efficient). JSimpleDB provides this consistent ordering for you in all of its returned sets.
 
@@ -456,28 +462,28 @@ Reasoning about sets and operations like intersection, union, and difference is 
 In JSimpleDB reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming, we can efficiently determine what objects (if any) refer to a given object:
 
 ```java
-
-// Who considers me a friend?
-public Set<Person> whoConsidersMeAFriend() {
-return this.getTransaction().queryIndex(
-Person.class, "friends.element", Person.class).get(this);
-}```
+    // Who considers me a friend?
+    public Set<Person> whoConsidersMeAFriend() {
+        return this.getTransaction().queryIndex(
+                  Person.class, "friends.element", Person.class).get(this);
+    }
+```
 
 More generally, we can determine what objects refer to a given object indirectly, through an arbitrary sequence of reference fields. Such a sequence is called a **reference path**, and JSimpleDB exposes this functionality via `JTransaction.invertReferencePath()`:
 
 ```java
+    // Who considers me a friend?
+    public Set<Person> whoConsidersMeAFriend() {
+        return this.getTransaction().invertReferencePath(
+          Person.class, "friend", Collections.singleton(this));
+    }
 
-// Who considers me a friend?
-public Set<Person> whoConsidersMeAFriend() {
-return this.getTransaction().invertReferencePath(
-Person.class, "friend", Collections.singleton(this));
-}
-
-// Who considers any of my friends a friend of a friend (possibly someone other than me)?
-public Set<Person> whoConsidersAnyOfMyFriendsAFriendOfAFriend() {
-return JTransaction.getCurrent().invertReferencePath(
-Person.class, "friend.friend", this.getFriends());
-}```
+    // Who considers any of my friends a friend of a friend (possibly someone other than me)?
+    public Set<Person> whoConsidersAnyOfMyFriendsAFriendOfAFriend() {
+        return JTransaction.getCurrent().invertReferencePath(
+          Person.class, "friend.friend", this.getFriends());
+    }
+```
 
 A reference path is simply a chain of reference fields via which one can hop through the graph defined by objects (nodes) and references (edges). Following a reference path in the forward direction is what one normally does in Java. JSimpleDB allows you to also invert reference paths, so now you can go in either direction. As always, type safety is guaranteed.
 
@@ -510,20 +516,20 @@ Unless you specify them explicitly, JSimpleDB will auto-generate storage ID's fo
 For classes and fields, the JSimpleDB name defaults to the class's simple name or the field's Java bean property name. Therefore, by default changing a class or getter method name will result in a schema change. To avoid unnecessary schema changes after simple name changes, you can explicitly set the name or the storage ID to its previous value in the corresponding annotation.
 
 The way that storage ID's are encoded requires fewer bytes for smaller values. Values up to 250 only require one byte; values up to 506 only require two bytes, values up to 65,786 only require three bytes, etc. The default auto-generation of storage ID's results in values that encode in three bytes, i.e., in the range 507-65786. To save a few bytes, you can assign storage ID's explicitly if you want to:
-```java
 
+```java
 @JSimpleClass(storageId = 100)
 public abstract class Person implements JObject {
 
-// My age
-@JField(storageId = 101)
-public abstract int getAge();
-public abstract void setAge(int age);
+    // My age
+    @JField(storageId = 101)
+    public abstract int getAge();
+    public abstract void setAge(int age);
 
-// My friends
-@JSetField(storageId = 102, element = @JField(storageId = 103))
-public abstract Set<Person> getFriends();
-}```
+    // My friends
+    @JSetField(storageId = 102, element = @JField(storageId = 103))
+    public abstract Set<Person> getFriends();
+}
 
 ## Indexing and Detecting Changes
 
@@ -562,45 +568,45 @@ In the example below, we monitor for changes in our set of friends and their age
 We keep all the code to maintain our custom "friends' average age" index in one place where it belongs - in the data object.
 
 ```java
+    // Get my friends' average age - value is always up to date!
+    public double getFriendsAverageAge() {
+        return (double)this.getFriendsAgeSum() / this.getNumFriends().get();
+    }
 
-// Get my friends' average age - value is always up to date!
-public double getFriendsAverageAge() {
-return (double)this.getFriendsAgeSum() / this.getNumFriends().get();
-}
+    // Keep track of how many friends I have (without locking!)
+    protected abstract Counter getNumFriends();
 
-// Keep track of how many friends I have (without locking!)
-protected abstract Counter getNumFriends();
+    // Keep track of the sum of my friends' ages
+    protected abstract long getFriendsAgeSum();
+    protected abstract void setFriendsAgeSum(long ageSum);
 
-// Keep track of the sum of my friends' ages
-protected abstract long getFriendsAgeSum();
-protected abstract void setFriendsAgeSum(long ageSum);
+    // Notify me when any of my friend's ages changes
+    @OnChange("friends.element.age")
+    private boolean onFriendAgeChange(SimpleFieldChange<Person, Integer> change) {
+        this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getOldValue() + change.getNewValue());
+    }
 
-// Notify me when any of my friend's ages changes
-@OnChange("friends.element.age")
-private boolean onFriendAgeChange(SimpleFieldChange<Person, Integer> change) {
-this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getOldValue() + change.getNewValue());
-}
+    // Notify me when a friend is added
+    @OnChange("friends")
+    private boolean onFriendsAdd(SetFieldAdd<Person, Person> change) {
+        this.setFriendsAgeSum(this.getFriendsAgeSum() + change.getElement().getAge());
+        this.getNumFriends().adjust(1);
+    }
 
-// Notify me when a friend is added
-@OnChange("friends")
-private boolean onFriendsAdd(SetFieldAdd<Person, Person> change) {
-this.setFriendsAgeSum(this.getFriendsAgeSum() + change.getElement().getAge());
-this.getNumFriends().adjust(1);
-}
+    // Notify me when a friend is removed
+    @OnChange("friends")
+    private boolean onFriendsRemove(SetFieldRemove<Person, Person> change) {
+        this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getElement().getAge());
+        this.getNumFriends().adjust(-1);
+    }
 
-// Notify me when a friend is removed
-@OnChange("friends")
-private boolean onFriendsRemove(SetFieldRemove<Person, Person> change) {
-this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getElement().getAge());
-this.getNumFriends().adjust(-1);
-}
-
-// Notify me when friends is cleared
-@OnChange("friends")
-private boolean onFriendsClear(SetFieldClear<Person> change) {
-this.getNumFriends().set(0);
-this.setFriendsAgeSum(0);
-}```
+    // Notify me when friends is cleared
+    @OnChange("friends")
+    private boolean onFriendsClear(SetFieldClear<Person> change) {
+        this.getNumFriends().set(0);
+        this.setFriendsAgeSum(0);
+    }
+```
 
 This index is maintained as efficiently as possible: we are notified only when a meaningful change occurs, and the update is incremental (constant time) and immediate.
 
@@ -629,16 +635,16 @@ To support such usage, JSimpleDB provides the `Counter` field type, which holds 
 JSimpleDB provides notifications whenever a database object is created or deleted via the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/OnCreate.html'><code>@OnCreate</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/OnDelete.html'><code>@OnDelete</code></a> annotations:
 
 ```java
+    @OnCreate
+    private void gotCreated() {
+        System.out.println("Hello world");
+    }
 
-@OnCreate
-private void gotCreated() {
-System.out.println("Hello world");
-}
-
-@OnDelete
-private void gotDeleted() {
-System.out.println("Goodbye world");
-}```
+    @OnDelete
+    private void gotDeleted() {
+        System.out.println("Goodbye world");
+    }
+```
 
 Note that `@OnCreate` is not the same event as object construction. For exmaple, a deleted object can be `recreate()`d, in which case `@OnCreate` will be invoked again but no Java construtor will be invoked because the representative Java object already exists.
 
@@ -699,27 +705,27 @@ Here is what happens when an object with version X is read by the application se
 So the `@OnVersionChange` notification allows the object to handle the upgrade in a controlled manner. For example, suppose your application is at release 1.0 and uses schema version #1 which has this field containing a `Person`'s name in the form _Last, First_:
 
 ```java
-
-public abstract String getName();
-public abstract void setName(String name);```
+    public abstract String getName();
+    public abstract void setName(String name);
+```
 
 But in application release 2.0 you decided you needed separate last and first names, so you create schema version #2, replacing the `name` field with `lastName` and `firstName` fields. Then your release 2.0 code, with a new method to handle the schema change, might look like this:
 
 ```java
+    public abstract String getLastName();
+    public abstract void setLastName(String lastName);
 
-public abstract String getLastName();
-public abstract void setLastName(String lastName);
+    public abstract String getFirstName();
+    public abstract void setFirstName(String firstName);
 
-public abstract String getFirstName();
-public abstract void setFirstName(String firstName);
-
-@OnVersionChange(oldVersion = 1, newVersion = 2)
-private void splitNameField(Map<String, Object> oldValues) {
-final String name = (String)oldValues.get("name");
-final int comma = name.indexOf(',');
-this.setLastName(name.substring(0, comma).trim());
-this.setFirstName(name.substring(comma + 1).trim());
-}```
+    @OnVersionChange(oldVersion = 1, newVersion = 2)
+    private void splitNameField(Map<String, Object> oldValues) {
+        final String name = (String)oldValues.get("name");
+        final int comma = name.indexOf(',');
+        this.setLastName(name.substring(0, comma).trim());
+        this.setFirstName(name.substring(comma + 1).trim());
+    }
+```
 
 The `splitNameField()` method will be invoked when the `Person` object is upgraded, which happens just prior to the first field access. It ensures that the field is forward-migrated properly, and none of your other release 2.0 code will ever need to know anything about prior schema versions.
 
@@ -734,14 +740,14 @@ The combination of multiple nodes, no application downtime, and incremental upgr
 The answer is a multi-step migration process. First, create an intermediate software release 1.5 containing the downward migration `@OnVersionChange` handler:
 
 ```java
+    public abstract String getName();
+    public abstract void setName(String name);
 
-public abstract String getName();
-public abstract void setName(String name);
-
-@OnVersionChange(oldVersion = 2, newVersion = 1)
-private void joinNameField(Map<String, Object> oldValues) {
-this.setName(oldValues.get("lastName") + ", " + oldValues.get("firstName"));
-}```
+    @OnVersionChange(oldVersion = 2, newVersion = 1)
+    private void joinNameField(Map<String, Object> oldValues) {
+        this.setName(oldValues.get("lastName") + ", " + oldValues.get("firstName"));
+    }
+```
 
 This new intermediate release 1.5 of your software still uses the original schema version #1, but it is now prepared to handle a schema version #2 object if it encounters one. Again, this handling is contained entirely in the data object.
 
@@ -791,22 +797,22 @@ With JSimpleDB, this is easy to do by following these steps:
 Here's an example:
 
 ```java
+    @OnChange("friends")
+    private boolean onFriendsChange(SetFieldChange<Person> change) {
+        this.revalidate();
+    }
 
-@OnChange("friends")
-private boolean onFriendsChange(SetFieldChange<Person> change) {
-this.revalidate();
-}
+    @OnChange("enemies")
+    private boolean onEnemiesChange(SetFieldChange<Person> change) {
+        this.revalidate();
+    }
 
-@OnChange("enemies")
-private boolean onEnemiesChange(SetFieldChange<Person> change) {
-this.revalidate();
-}
-
-@Validate
-private void checkForFrenemies() {
-if (!NavigableSets.intersection(this.getFriends(), this.getEnemies()).isEmpty())
-throw new ValidationException(this, "we don't allow frenemies");
-}```
+    @Validate
+    private void checkForFrenemies() {
+        if (!NavigableSets.intersection(this.getFriends(), this.getEnemies()).isEmpty())
+            throw new ValidationException(this, "we don't allow frenemies");
+    }
+```
 
 An important point here is that the validation constraint is only checked when required, i.e., when there is a change to `friends` or `enemies`.
 
@@ -817,14 +823,14 @@ In addition to JSR 303 validation and the `@Validate` annnotation, JSimpleDB als
 For example, this code would ensure all usernames were unique:
 
 ```java
+    @JSimpleClass
+    public class User implements JObject {
 
-@JSimpleClass
-public class User implements JObject {
-
-@JField(indexed = true, unique = true)
-public abstract String getUsername();
-public abstract void setUsername(String username);
-}```
+        @JField(indexed = true, unique = true)
+        public abstract String getUsername();
+        public abstract void setUsername(String username);
+    }
+```
 
 #### Excluded Values
 
@@ -833,10 +839,10 @@ Often there is a special value or two that you want to exclude from a uniqueness
 For example:
 
 ```java
-
-@JField(indexed = true, unique = true, uniqueExclude = { "NaN", "Infinity", "-Infinity" })
-public abstract float getPriority();
-public abstract void setPriority(float priority);```
+    @JField(indexed = true, unique = true, uniqueExclude = { "NaN", "Infinity", "-Infinity" })
+    public abstract float getPriority();
+    public abstract void setPriority(float priority);
+```
 
 ## Spring Integration
 
@@ -849,17 +855,17 @@ See the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/
 JSimpleDB includes a command line interface (CLI) program just like most databases do. However, JSimpleDB's CLI can parse Java expressions, allowing you to work in your data's natural language.
 
 The JSimpleDB CLI has these features:
-  * Database maintenance commands
-    * Schema inspection and management
-    * XML import/export
-  * Include your own custom CLI commands, defined by annotated classes on the classpath
-  * Command line history searching and editing (provided via <a href='https://github.com/jline/jline2'>JLine</a>)
-  * Pervasive tab-completion, supported by all internal parsers
-  * Java expression parser/evaluator
-    * Use regular Java expressions for database queries and changes
-    * Built-in parse customizations, such as object ID literals
-    * Extended expression syntax with built-in functions such as `foreach()`, `concat()`, etc.
-    * Include your own custom functions, defined by annotated classes on the classpath
+* Database maintenance commands
+** Schema inspection and management
+** XML import/export
+* Include your own custom CLI commands, defined by annotated classes on the classpath
+* Command line history searching and editing (provided via <a href='https://github.com/jline/jline2'>JLine</a>)
+* Pervasive tab-completion, supported by all internal parsers
+* Java expression parser/evaluator
+** Use regular Java expressions for database queries and changes
+** Built-in parse customizations, such as object ID literals
+** Extended expression syntax with built-in functions such as `foreach()`, `concat()`, etc.
+** Include your own custom functions, defined by annotated classes on the classpath
 
 Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/demo/package-summary.html'>here</a>).
 
@@ -883,7 +889,8 @@ Name: Earth      Mass: 5969999912619192000000000<br>
 Name: Uranus     Mass: 86800001317335690000000000<br>
 Name: Neptune    Mass: 101999998530235880000000000<br>
 Name: Saturn     Mass: 568000005560064000000000000<br>
-Name: Jupiter    Mass: 1897999959991329600000000000</pre></blockquote>
+Name: Jupiter    Mass: 1897999959991329600000000000
+</pre></blockquote>
 
 You can see the use of the built-in top-level functions `count()`, `all()`, `foreach()`, `concat()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
 
@@ -895,19 +902,22 @@ org.jsimpledb.demo.Planet$$JSimpleDB@364ee37d<br>
 JSimpleDB> eval $earth.mass<br>
 5.97E24<br>
 JSimpleDB> eval $jupiter = filter(all(Planet), $x, $x.name.equals("Jupiter")).iterator().next()<br>
-org.jsimpledb.demo.Planet$$JSimpleDB@4cd452db</pre></blockquote>
+org.jsimpledb.demo.Planet$$JSimpleDB@4cd452db
+</pre></blockquote>
 
 Note Java bean properties can be accessed using dot-property notation. Let's show Jupiter's moons:
 
 <blockquote><pre>
 JSimpleDB> eval $jupiter.satellites<br>
-[org.jsimpledb.demo.Moon$$JSimpleDB@3963a1b8, org.jsimpledb.demo.Moon$$JSimpleDB@3c0e5477, ...</pre></blockquote>
+[org.jsimpledb.demo.Moon$$JSimpleDB@3963a1b8, org.jsimpledb.demo.Moon$$JSimpleDB@3c0e5477, ...
+</pre></blockquote>
 
 Instead of their `toString()` values, let's show their names:
 
 <blockquote><pre>
 JSimpleDB> eval transform($jupiter.satellites, $x, $x.name)<br>
-[Io, Europa, Ganymede, Callisto]</pre></blockquote>
+[Io, Europa, Ganymede, Callisto]
+</pre></blockquote>
 
 The CLI extends regular Java operators with additional smarts. For example, the `&` operator, when applied to two `Set`s, will intersect them. For example, to find all moons of Jupiter above a certain mass:
 
@@ -915,7 +925,8 @@ The CLI extends regular Java operators with additional smarts. For example, the 
 JSimpleDB> eval $heavy_objects = filter(all(), $x, $x.mass >= 1e23)<br>
 [org.jsimpledb.demo.Star$$JSimpleDB@4bad1871, org.jsimpledb.demo.Planet$$JSimpleDB@511fc987, ...<br>
 JSimpleDB> eval transform($jupiter.satellites & $heavy_objects, $x, $x.name)<br>
-[Ganymede, Callisto]</pre></blockquote>
+[Ganymede, Callisto]
+</pre></blockquote>
 
 Objects can be referred to using object ID literals, which have the form `@` followed by 16 hex digits:
 
@@ -923,7 +934,8 @@ Objects can be referred to using object ID literals, which have the form `@` fol
 JSimpleDB> eval $jupiter.objId<br>
 fc21bf0000000005<br>
 JSimpleDB> eval @fc21bf0000000005.name<br>
-Jupiter</pre></blockquote>
+Jupiter
+</pre></blockquote>
 
 ## Vaadin GUI
 
@@ -940,34 +952,34 @@ This section gives an overview of the core API layer. Normally the core API can 
 The core API layer has its own notion of schema, objects, data types, references, etc., which mostly models Java but has a few important differences. In particular, core API "objects" are really just "structures", and references and `enum` types are handled differently.
 
 The core database layer has the following notions:
-  * **Schema**
-    * Has a **version number** (positive integer)
-    * Includes a collection of **object types**
-  * **Object Type**
-    * Identified by a unique storage ID
-    * Includes a collection of **fields**
-  * **Objects**
-    * Objects have an associated object type
-    * Objects have a schema version number
-  * **Fields**
-    * Is either **simple**, **complex**, or **counter**
-    * Has a unique storage ID
-  * **Simple Fields**
-    * Holds an atomic, sortable value like `int` or `Date`
-    * Primitive types are supported
-    * Non-primitive types may be null
-    * May optionally be **indexed**.
-  * **Reference Fields**
-    * A special type of simple field that holds a reference to an object
-    * Always indexed
-  * **Complex Fields**
-    * Sets, Lists, and Maps
-    * Complex fields have one or more **sub-fields**, which are always simple fields
-    * A complex field may not be itself indexed, but any of its simple sub-field(s) may be
-    * Sub-fields may have primitive type; if so, nulls are not allowed and `IllegalArgumentException` is thrown if you try to add one
-  * **Counter Fields**
-    * Optimized for concurrent add/subtract updates
-    * Does not support indexing or `@OnChange`
+* **Schema**
+** Has a **version number** (positive integer)
+** Includes a collection of **object types**
+* **Object Type**
+** Identified by a unique storage ID
+** Includes a collection of **fields**
+* **Objects**
+** Objects have an associated object type
+** Objects have a schema version number
+* **Fields**
+** Is either **simple**, **complex**, or **counter**
+** Has a unique storage ID
+* **Simple Fields**
+** Holds an atomic, sortable value like `int` or `Date`
+** Primitive types are supported
+** Non-primitive types may be null
+** May optionally be **indexed**.
+* **Reference Fields**
+** A special type of simple field that holds a reference to an object
+** Always indexed
+* **Complex Fields**
+** Sets, Lists, and Maps
+** Complex fields have one or more **sub-fields**, which are always simple fields
+** A complex field may not be itself indexed, but any of its simple sub-field(s) may be
+** Sub-fields may have primitive type; if so, nulls are not allowed and `IllegalArgumentException` is thrown if you try to add one
+* **Counter Fields**
+** Optimized for concurrent add/subtract updates
+** Does not support indexing or `@OnChange`
 
 All objects and fields have a unique **storage ID**. However, the same field may be contained in multiple object types (this is how Java sub-types are handled).
 
