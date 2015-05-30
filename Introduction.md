@@ -54,15 +54,15 @@ public abstract class Person implements JObject {
 Of note:
 
 * We are defining a database object type `Person` that has two fields:
-** An `int` field named `age` of type `int`
-** A `Set` field named `friends` with element type `Person`
+ * An `int` field named `age` of type `int`
+ * A `Set` field named `friends` with element type `Person`
 * There is no setter method for the `friends` set
-** Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
+ * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
 * The model class is `abstract`
-** JSimpleDB will generate a concrete subclass that overrides the declared bean property methods at runtime
-** JSimpleDB ensures the generated subclass will implement <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
+ * JSimpleDB will generate a concrete subclass that overrides the declared bean property methods at runtime
+ * JSimpleDB ensures the generated subclass will implement <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
 * `Person` is declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
-** This makes life easier, but there is no requirement that the model class extend or implement anything
+ * This makes life easier, but there is no requirement that the model class extend or implement anything
 
 ### Field Types
 
@@ -856,16 +856,16 @@ JSimpleDB includes a command line interface (CLI) program just like most databas
 
 The JSimpleDB CLI has these features:
 * Database maintenance commands
-** Schema inspection and management
-** XML import/export
+ * Schema inspection and management
+ * XML import/export
 * Include your own custom CLI commands, defined by annotated classes on the classpath
 * Command line history searching and editing (provided via <a href='https://github.com/jline/jline2'>JLine</a>)
 * Pervasive tab-completion, supported by all internal parsers
 * Java expression parser/evaluator
-** Use regular Java expressions for database queries and changes
-** Built-in parse customizations, such as object ID literals
-** Extended expression syntax with built-in functions such as `foreach()`, `concat()`, etc.
-** Include your own custom functions, defined by annotated classes on the classpath
+ * Use regular Java expressions for database queries and changes
+ * Built-in parse customizations, such as object ID literals
+ * Extended expression syntax with built-in functions such as `foreach()`, `concat()`, etc.
+ * Include your own custom functions, defined by annotated classes on the classpath
 
 Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/demo/package-summary.html'>here</a>).
 
@@ -953,33 +953,33 @@ The core API layer has its own notion of schema, objects, data types, references
 
 The core database layer has the following notions:
 * **Schema**
-** Has a **version number** (positive integer)
-** Includes a collection of **object types**
+ * Has a **version number** (positive integer)
+ * Includes a collection of **object types**
 * **Object Type**
-** Identified by a unique storage ID
-** Includes a collection of **fields**
+ * Identified by a unique storage ID
+ * Includes a collection of **fields**
 * **Objects**
-** Objects have an associated object type
-** Objects have a schema version number
+ * Objects have an associated object type
+ * Objects have a schema version number
 * **Fields**
-** Is either **simple**, **complex**, or **counter**
-** Has a unique storage ID
+ * Is either **simple**, **complex**, or **counter**
+ * Has a unique storage ID
 * **Simple Fields**
-** Holds an atomic, sortable value like `int` or `Date`
-** Primitive types are supported
-** Non-primitive types may be null
-** May optionally be **indexed**.
+ * Holds an atomic, sortable value like `int` or `Date`
+ * Primitive types are supported
+ * Non-primitive types may be null
+ * May optionally be **indexed**.
 * **Reference Fields**
-** A special type of simple field that holds a reference to an object
-** Always indexed
+ * A special type of simple field that holds a reference to an object
+ * Always indexed
 * **Complex Fields**
-** Sets, Lists, and Maps
-** Complex fields have one or more **sub-fields**, which are always simple fields
-** A complex field may not be itself indexed, but any of its simple sub-field(s) may be
-** Sub-fields may have primitive type; if so, nulls are not allowed and `IllegalArgumentException` is thrown if you try to add one
+ * Sets, Lists, and Maps
+ * Complex fields have one or more **sub-fields**, which are always simple fields
+ * A complex field may not be itself indexed, but any of its simple sub-field(s) may be
+ * Sub-fields may have primitive type; if so, nulls are not allowed and `IllegalArgumentException` is thrown if you try to add one
 * **Counter Fields**
-** Optimized for concurrent add/subtract updates
-** Does not support indexing or `@OnChange`
+ * Optimized for concurrent add/subtract updates
+ * Does not support indexing or `@OnChange`
 
 All objects and fields have a unique **storage ID**. However, the same field may be contained in multiple object types (this is how Java sub-types are handled).
 
