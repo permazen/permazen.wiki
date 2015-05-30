@@ -49,14 +49,13 @@ transactional key/value store.
 *Key/Value Store API*
 
 The key/value Store API is very simple. Keys and values are arbitrary
-byte[] arrays, and keys are sorted lexicographically (with unsigned byte
+`byte[]` arrays, and keys are sorted lexicographically (with unsigned byte
 values). A key/value store supports transactions.
 
 *Core API Layer*
 
-The core API layer provides basic types, and concepts roughly analogous
-to the usual table, column, and row storage ideas, but instead calls
-those concepts **object type**, **field**, and **object**, respectively.
+The core API layer provides basic types, and concepts roughly analogous to tables, columns, and rows.
+The core API calls these concepts **object type**, **field**, and **object**, respectively.
 However, this analogy is loose and there are some subtle but important
 differences. For example, two different object types can contain the
 same field. This allows you, for example, to index a field across
@@ -65,15 +64,14 @@ hierarchy. For example, you can index a field corresponding to Java
 interface bean property.
 
 All core API fields have a strictly well-defined type, sort ordering,
-and serialized encoding as byte[] values (see FieldType). Along with
-"atomic" field types, the core API includes support for a few special
+and serialized encoding as `byte[]` values (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html[FieldType]).
+Along with "atomic" field types, the core API includes support for a few special
 field types, including reference types (i.e., "pointers"), identifier
 list "enum" types, lock-free counter types. The core API also supports
 user-defined types.
 
 In addition to the aforementioned *simple* field types, the core API
-layer also provides support for list, set, and map *complex* field
-types.
+layer also provides support for *complex* field types: *List*, *Set*, and *Map*.
 
 Indexes on both simple and complex fields are supported, and composite
 indexes on multiple simple fields are supported.
@@ -155,11 +153,11 @@ JSimpleDB supports the following simple types out of the box:
 Can I create my own simple types?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Yes, by writing a class that subclasses FieldType.
+Yes, by writing a class that subclasses http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html[FieldType].
 
 An easy way to create a custom type for any type that can be encoded as
-a `String` is to pass an appropriate Converter<T, String> to a new
-instance of StringEncodedType.
+a `String` is to pass an appropriate `Converter<T, String>` to a new
+instance of http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/StringEncodedType.html[StringEncodedType].
 
 You can also provide custom types annotated with `@JFieldType` on the
 classpath.
@@ -216,8 +214,8 @@ classes. We have these requirements:
 
 * Every user must have an account
 * Usernames must be unique
-* We can efficiently find users by username
-* We can efficiently find all users associated with an account
+* We must be able to efficiently find users by username
+* We must be able to efficiently find all users associated with an account
 
 Here's an what those classes might look like, including all the "DAO"
 methods you would need:
@@ -250,7 +248,7 @@ public abstract class User implements JObject {
     // Find user by username
     public static User getByUsername(String username) {
         final NavigableSet<User> users = JTransaction.getCurrent().queryIndex(
-        String.class, "username", User.class).get(username);
+          String.class, "username", User.class).get(username);
         return users != null ? users.iterator().next() : null;
     }
 }
@@ -275,7 +273,7 @@ public abstract class Account implements JObject {
     // Get all users associated with this account
     public NavigableSet<User> getUsers() {
         final NavigableSet<User> users = this.getTransaction().queryIndex(
-        User.class, "account", Account.class).asMap().get(this);
+          User.class, "account", Account.class).asMap().get(this);
         return users != null ? users : NavigableSets.<User>empty();
     }
 
@@ -358,7 +356,7 @@ public abstract class User implements JObject {
     // Find users by lowercase username
     public static NavigableSet<User> getByLowercaseUsername(String lowercaseUsername) {
         return JTransaction.getCurrent().queryIndex(
-        String.class, "lowercaseUsername", User.class).get(lowercaseUsername);
+          String.class, "lowercaseUsername", User.class).get(lowercaseUsername);
     }
 }
 ----
@@ -375,12 +373,13 @@ How do I do database joins?
 
 Instead of thinking in terms dictated by the database technology,
 JSimpleDB lets you think in more natural terms of sets, specifically
-NavigableSets, which provide efficient range queries, reverse ordering,
+`NavigableSet`s, which provide efficient range queries, reverse ordering,
 etc.
 
 JSimpleDB also provides efficient union, intersection, and difference
-implementations (see NavigableSets). These operations provide the
-functionality of database joins.
+implementations (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/util/NavigableSets.html[NavigableSets]).
+These operations provide the functionality of database joins.
+
 
 [[indexes]]
 Indexes
@@ -392,8 +391,9 @@ How do you query an index?
 
 Using `JTransaction.queryIndex()`.
 
-Index queries are parameterized by the Java types you are interested in
-and type safe.
+Index queries are parameterized by the Java types you are interested in and type safe.
+
+These Java types can be arbitrarily wide or narrow.
 
 [[what-happens-if-i-make-a-schema-change-that-simply-adds-or-removes-an-index-on-a-field]]
 What happens if I make a schema change that simply adds or removes an index on a field?
@@ -464,7 +464,9 @@ this assumption wrong] (see also
 http://blog.foundationdb.com/7-things-that-make-google-f1-and-the-foundationdb-sql-layer-so-strikingly-similar[this]
 and http://blog.foundationdb.com/databases-at-14.4mhz[this]).
 
-Actually you can use one if you want to; you just need to make sure you understand how it affects you.
+Actually you can use any key/value store if you want to; you just need to make sure you understand how it affects your program logic.
+In particular, JSimpleDB uses the key/value to store both primary object information and secondary (derived) index information.
+If its possible to read those types of information inconsistently in some database, then index queries could return wrong results.
 
 [[data-storage-and-layout]]
 Data Storage and Layout
@@ -580,18 +582,19 @@ What happens if a newer schema version removes a Java model class? How can I acc
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Objects created by older schema versions whose model class no longer
-exists will have type UntypedJObject. If needed, you can access their
+exists will have type `UntypedJObject`. If needed, you can access their
 fields using the field introspection methods of the `JTransaction` class.
 Typically, however, deleting a Java model class means you don't need or
 want the data anymore.
 
-You can encounter UntypedJObject instances in the following two situations:
+You can encounter `UntypedJObject` instances in the following two situations:
+
 * As the value of a removed field in an `@OnVersionChange` schema update callback method when:
-* The older version contained the model class; and
-* The newer version does not
+** The older version contained the model class; and
+** The newer version does not
 * In index query results, when:
-* The older version contained the indexed field in a model class that was removed; and
-* UntypedJObject is assignable to the Java type requested by the query (e.g., you request all objects in the index of type `Object`).
+** The older version contained the indexed field in a model class that was removed; and
+** `UntypedJObject` is assignable to the Java type requested by the query (e.g., you request all objects in the index of type `Object`).
 
 Note that type safety is still preserved in all situations.
 
@@ -663,7 +666,7 @@ read or write a field in the object.
 Is there a way to forcibly upgrade objects to the current schema version?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Yes, JObject.upgrade() upgrades an object to the current schema version.
+Yes, `JObject.upgrade()` upgrades an object to the current schema version.
 
 From the CLI, you can upgrade every object by invoking
 `eval foreach(all(), $x, $x.upgrade())`.
@@ -672,8 +675,7 @@ From the CLI, you can upgrade every object by invoking
 How exactly does JSimpleDB prevent me from reading or writing a field incompatibly?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Fields are expliclitly typed; each type has an associated FieldType
-implementation.
+Fields are expliclitly typed; each type has an associated `FieldType` implementation.
 
 [[will-my-database-get-cluttered-up-with-old-schema-versions-from-years-gone-by]]
 Will my database get cluttered up with old schema versions from years gone by?
