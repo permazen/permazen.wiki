@@ -106,19 +106,19 @@ Only one can be right, so it begs the question: what happens when you say both `
 JSimpleDB solves this problem by not creating two representations of the same relationship in the first place. With JSimpleDB only the `child -> parent` database relationship (the "real" one) is defined. To access the "inverse" direction from `parent -> child`, you query the index associated with that relationship:
 
 ```java
+   // class Child
 
-// class Child
+    public abstract Parent getParent();
+    public abstract void setParent(Parent parent);
 
-public abstract Parent getParent();
-public abstract void setParent(Parent parent);
+  // class Parent
 
-// class Parent
-
-public NavigableSet<Child> getChildren() {
-final NavigableSet<Person> kids = this.getTransaction().queryIndex(
-Child.class, "parent", Parent.class).asMap().get(this);
-return kids != null ? kids : NavigableSets.empty();
-}```
+    public NavigableSet<Child> getChildren() {
+        final NavigableSet<Person> kids = this.getTransaction().queryIndex(
+          Child.class, "parent", Parent.class).asMap().get(this);
+        return kids != null ? kids : NavigableSets.empty();
+    }
+```
 
 What gets returned from `parent.getChildren()` is not a copy or snapshot of the relationship, it is a real-time view into the relationship. Because `child.getParent()` and `parent.getChildren()` are accessing the same data, it's not possible for them to get out of sync. Invoking `child.setParent(parent1)` always means that `parent1.getChildren().contains(child)` becomes immediately true.
 
@@ -143,32 +143,32 @@ In contrast, JSimpleDB provides a direct Java-level view into your defined index
 In addition, there is less need for composite (multi-field) indexes. In JSimpleDB, every index resolves to a `NavigableSet` of objects, and these sets can always be efficiently unioned and intersected using the methods in the `NavigableSets` utility class. For example:
 
 ```java
+  // Person fields
 
-// Person fields
+    public abstract String getLastName();
+    public abstract void setLastName(String lastName);
 
-public abstract String getLastName();
-public abstract void setLastName(String lastName);
+    public abstract String getFirstName();
+    public abstract void setFirstName(String firstName);
 
-public abstract String getFirstName();
-public abstract void setFirstName(String firstName);
+  // Person index queries
 
-// Person index queries
+    public static NavigableMap<String, NavigableSet<Person>> queryLastName() {
+        return JTransaction.getCurrent().queryIndex(Person.class, "lastName", String.class).asMap();
+    }
 
-public static NavigableMap<String, NavigableSet<Person>> queryLastName() {
-return JTransaction.getCurrent().queryIndex(Person.class, "lastName", String.class).asMap();
-}
+    public static NavigableMap<String, NavigableSet<Person>> queryFirstName() {
+        return JTransaction.getCurrent().queryIndex(Person.class, "firstName", String.class).asMap();
+    }
 
-public static NavigableMap<String, NavigableSet<Person>> queryFirstName() {
-return JTransaction.getCurrent().queryIndex(Person.class, "firstName", String.class).asMap();
-}
-
-public static NavigableSet<Person> getByLastAndFirstName(String lastName, String firsName) {
-final NavigableSet<Person> byLastName = Person.queryLastName().get(lastName);
-final NavigableSet<Person> byFirstName = Person.queryFirstName().get(firstName);
-if (byLastName == null || byFirstName == null)
-return NavigableSets.empty();
-return NavigableSets.intersection(byLastName, byFirstName);
-}```
+    public static NavigableSet<Person> getByLastAndFirstName(String lastName, String firsName) {
+        final NavigableSet<Person> byLastName = Person.queryLastName().get(lastName);
+        final NavigableSet<Person> byFirstName = Person.queryFirstName().get(firstName);
+        if (byLastName == null || byFirstName == null)
+            return NavigableSets.empty();
+        return NavigableSets.intersection(byLastName, byFirstName);
+    }
+```
 
 Composite indexes are therefore only needed when you require efficient queries to objects _sorted on multiple keys_.
 
@@ -203,9 +203,11 @@ JPA's solution to this problem is an appropriate one, which is to rely on the un
 In any case, for JSimpleDB relying on database vendor tools is especially unattractive because unlike with JPA, the underlying database technology (i.e., key/value store) is untyped. So using the database vendor tools would mean you are trying to make sense of unintelligible binary blobs.
 
 Instead, JSimpleDB provides its own command line interface (CLI) utility. JSimpleDB's CLI provides the usual maintenance capabilities, such as schema management, XML file import/export, etc. The CLI is not only written in Java, but it uses Java as its input and expression language. For example, the aforementioned `hashCode()` query would look something like this on the command line:
+
 ```
 JSimpleDB> eval filter(all(Person), $x, $x.name.hashCode() == 1234)
 ```
+
 It can evaluate arbitrary Java expressions, including those that invoke your own custom POJO Java methods.
 
 In addition, you can also extend the functionality of the command line tool with your own Java-defined commands and functions, even further aligning the CLI utility with your Java application. Conversely, all of the CLI functionality can be included in your own application if desired.
