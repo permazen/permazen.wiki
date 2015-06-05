@@ -60,9 +60,9 @@ Of note:
  * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
 * The model class is `abstract`
  * JSimpleDB will generate a concrete subclass that overrides the declared bean property methods at runtime
- * JSimpleDB ensures the generated subclass will implement <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
 * `Person` is declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
  * This makes life easier, but there is no requirement that the model class extend or implement anything
+ * JSimpleDB ensures generated subclasses always implement <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
 
 ### Field Types
 
@@ -74,9 +74,9 @@ A simple field is any field that can be considered as a single atomic value and 
 
 All simple fields have a well-defined sort order, which is also reflected in their binary encodings in the key/value store.
 
-Simple fields with **array type** up to 255 dimensions are also supported. Array types are read and written atomically by value.
+Simple fields with **array type** up to 255 dimensions are also supported. Array types are read and written atomically by value. Array elements can have any simple type.
 
-Simple fields also include **reference** fields, which are fields that refer to other Java database objects.
+Simple fields also include the **reference** fields, which are fields that refer to other database objects.
 
 You can define your own simple types by providing a class annotated with <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html'><code>FieldType</code></a> interface.
 
