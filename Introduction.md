@@ -12,7 +12,7 @@ In other words, for the most part JSimpleDB is not trying to create solutions wh
 
 ## A Persistence Layer
 
-JSimpleDB is a _Java Persistence Layer_. It provides a Java-centric view of a transactional key/value database that you supply.
+JSimpleDB is a _Java Persistence Layer_. It provides a Java-centric view of a transactional key/value database.
 
 JSimpleDB includes adapters for existing databases, such as [LevelDB](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB Java Edition](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html).
 
