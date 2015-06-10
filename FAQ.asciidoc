@@ -497,6 +497,9 @@ object ID's can be concatenated. Integral values are stored using an encoding th
 Configuration
 ~~~~~~~~~~~~~
 
+Use the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JSimpleDBFactory.html[JSimpleDBFactory]
+class to configure your Java model classes, your underlying key/value database, and your current the schema version, and you're good to go.
+
 See the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/spring/package-summary.html[Spring package]
 for an example of configuring JSimpleDB in a Spring application.
 
