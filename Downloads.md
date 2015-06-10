@@ -5,12 +5,14 @@ JSimpleDB is availble via Maven Central:
         <groupId>org.jsimpledb</groupId> 
         <artifactId>jsimpledb</artifactId> 
         <version>1.2.0</version>
-    </dependency>```
+    </dependency>
+```
 
 or from the [Ivy RoundUp](https://github.com/archiecobbs/ivyroundup/) ivy repository:
 
 ```xml
-<dependency org="org.jsimpledb" name="jsimpledb"/>```
+<dependency org="org.jsimpledb" name="jsimpledb"/>
+```
 
 There is also a traditional distribution ZIP file that contains executable JARs for the command line interface (CLI) and graphical user interface (GUI), as well as a demonstration database you can play with. The distribution ZIP file, as well as the Maven artifacts mentioned above, are available here:
 

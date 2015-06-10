@@ -36,7 +36,7 @@ The `eval` command supports several extensions to Java syntax, including:
 
 ## Installation
 
-See [Downloads](Downloads.md) for how to include JSimpleDB in your build.
+See [Downloads](https://github.com/archiecobbs/jsimpledb/wiki/Downloads) for how to include JSimpleDB in your build.
 
 ## Configuration
 
@@ -45,9 +45,7 @@ Creating and configuring a JSimpleDB database requires these steps:
   1. Gather your Java model classes
   1. Create a `JSimpleDB` instance
 
-If you are using Spring you can do this all in XML using JSimpleDB's `<jsimpledb:jsimpledb>` custom XML tag.
-
-Inside the `<jsimpledb:jsimpledb>` is a `<jsimpledb:scan-classes>` tag, which works just like Spring's `<context:component-scan>`, except instead of scanning for classes annotated with `@Component`, etc., it scans for classes annotated with `@JSimpleClass`.
+If you are using Spring you can do this all in XML using JSimpleDB's `<jsimpledb:jsimpledb>` custom XML tag. Inside the `<jsimpledb:jsimpledb>` is a `<jsimpledb:scan-classes>` tag, which works just like Spring's `<context:component-scan>`, except instead of scanning for classes annotated with `@Component`, etc., it scans for classes annotated with `@JSimpleClass`.
 
 JSimpleDB also provides a Spring `TransactionManager` so you can do all the normal Spring things like `@Transactional`, transaction synchronizations, etc.
 
@@ -83,7 +81,8 @@ Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/
 </beans>
 ```
 
-Of course, you can construct the equivalent `JSimpleDB` instance in plain Java as well:
+The [JSimpleDBFactory](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JSimpleDBFactory.html)
+class provides a way to configure JSimpleDB in regular Java:
 
 ```java
 final JSimpleDB jdb = new JSimpleDBFactory()
@@ -128,6 +127,8 @@ In these situations the transaction should be retried. The [DellRoad Stuff](http
         // Do work here ...
     }
 ```
+
+Also see [Spring Retry](http://docs.spring.io/spring-batch/trunk/reference/html/retry.html) which does the same thing.
 
 ## Hello World
 

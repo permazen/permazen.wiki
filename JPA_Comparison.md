@@ -81,7 +81,7 @@ JSimpleDB does however provide explicit post-transaction data access support, us
 
 In addition, snapshot transactions have all of the functionality of normal transactions; you can query indexes, get notified of changes, etc. Querying for data in a snapshot transaction works exactly the same way as querying for data in a "real" transaction. The only thing you can't do with a snapshot transaction is `commit()` it. As a side note, snapshot transations generate their own distinct POJO's: whereas normal transactions share the same POJO representatives, JSimpleDB provides a distinct "snapshot" POJO for each snapshot transaction; each snapshot POJO in turn "knows" which snapshot transaction it is associated with.
 
-In addition, if necessary you can create multiple snapshot transactions, and they will persist for as long as you hold a refernence to them. The support for copying objects between a "real" transaction and snapshot transaction works in general between any two transactions, whether real or snapshot.
+In addition, if necessary you can create multiple snapshot transactions, and they will persist for as long as you hold a reference to them. The support for copying objects between a "real" transaction and snapshot transaction works in general between any two transactions, whether real or snapshot.
 
 ## Problem #3: Relationships and Collections
 
@@ -161,16 +161,16 @@ In addition, there is less need for composite (multi-field) indexes. In JSimpleD
         return JTransaction.getCurrent().queryIndex(Person.class, "firstName", String.class).asMap();
     }
 
-    public static NavigableSet<Person> getByLastAndFirstName(String lastName, String firsName) {
-        final NavigableSet<Person> byLastName = Person.queryLastName().get(lastName);
-        final NavigableSet<Person> byFirstName = Person.queryFirstName().get(firstName);
-        if (byLastName == null || byFirstName == null)
+    public static NavigableSet<Person> getByLastAndFirstName(String last, String first) {
+        final NavigableSet<Person> byLast = Person.queryLastName().get(last);
+        final NavigableSet<Person> byFirst = Person.queryFirstName().get(first);
+        if (byLast == null || byFirst == null)
             return NavigableSets.empty();
-        return NavigableSets.intersection(byLastName, byFirstName);
+        return NavigableSets.intersection(byLast, byFirst);  // efficient intersection
     }
 ```
 
-Composite indexes are therefore only needed when you require efficient queries to objects _sorted on multiple keys_.
+Composite indexes are only needed when you require efficient queries to objects _sorted on multiple keys_.
 
 ## Problem #5: Database Types
 
@@ -190,7 +190,7 @@ Both JPA and JSimpleDB are "schemaful" persistence layers. However, JPA provides
 
 Some database technologies claim to solve this problem by being "schemaless". Of course, there is no such thing as "schemaless" data, there is only the question of which software layer enforces the schema. A database not having a schema is a "solution" to the above problem only in the sense that it now makes it entirely impossible for the database to help you solve a problem that "schemaful" databases in theory could, but in practice don't, solve.
 
-Instead of going backward into schemaless anarchy, the more correct fix for the overall situation is to add explicit support for object versioning and schema migration into the database. That is, put the schema migration support at the same layer that defines and enforces the schema.
+Instead of going backward into schemaless anarchy, the more correct fix for the overall situation is to add explicit support for object versioning and schema migration into the database. That is, put the schema migration support at the same layer that defines and enforces the schema, and make everything rigorous.
 
 JSimpleDB does exactly this, and it does it (as always) in a Java-centric way. All objects are versioned, and you are allowed to change your object hierarchy any way you want. When an new application version encounters an object with an older schema version, the object is notified via any `@OnVersionChange`-annotated methods with all of the information it needs to migrate the object. The rest of the application need not be aware that any schema change has occurred. Object are also indexed by version, which facilitates schema migration by, for example, making it easy to write an object version migration background thread.
 
