@@ -60,8 +60,9 @@ However, this analogy is loose and there are some subtle but important
 differences. For example, two different object types can contain the
 same field. This allows you, for example, to index a field across
 multiple object types - even if the types are not in the same type
-hierarchy. For example, you can index a field corresponding to Java
-interface bean property.
+hierarchy. For example, you can index a field corresponding to a bean property
+declared by a Java interface, and then query the index for objects having
+any type that implements the interface.
 
 All core API fields have a strictly well-defined type, sort ordering,
 and serialized encoding as `byte[]` values (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html[FieldType]).
@@ -108,8 +109,8 @@ API layer.
 
 The JSimpleDB layer also does any necessary translation of core API
 values. For example, in the core API layer a "reference" is described by
-a 64-bit object identifier (see ObjId), whereas in the JSimpleDB layer a
-reference is a Java model object.
+a 64-bit object identifier (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/ObjId.html[ObjId]),
+whereas in the JSimpleDB layer a reference is a Java model object.
 
 [[why-is-the-core-api-layer-jsimpledb-layer-split-important]]
 Why is the core API layer / JSimpleDB layer split important?
@@ -166,15 +167,16 @@ classpath.
 How are `Enum` values stored?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In the core API layer, `Enum` values are represented by EnumValue
-objects. In the JSimpleDB layer, they are represented by instances of
+In the core API layer, `Enum` values are represented by http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/EnumValue.html[EnumValue]
+objects which serialize (usually) into a single byte. In the JSimpleDB layer, they are represented by instances of
 the appropriate `Enum` Java model class.
 
 At the core layer, two enum types are considered equivalent if and only
 if they have the same (ordered) identifier list. This means you can move
 an `Enum` model class to a different package without requiring a schema
 change. However, if you add or change an `Enum` value, that forces a
-schema change.
+schema change. You can then supply an `@OnVersionChange` method to map
+between the old and new values.
 
 [[what-collection-types-are-supported]]
 What collection types are supported?
@@ -184,6 +186,8 @@ Lists, Sets, and Maps.
 
 The element, key, and value can have any simple type. In the case of
 primitive types, null values will be disallowed.
+
+Sets actually implement `NavigableSet`, and Maps actually implement `NavigableMap`.
 
 Lists have performance characteristics similar to `ArrayList`.
 
@@ -320,9 +324,10 @@ In JSimpleDB, to implement that query, you'd have to write a loop that
 iterates over every `User` in the database. This makes the performance
 reality obvious.
 
-The more efficient thing to do would be to add an indexed derived field
-containing the lower case username, and an `@OnChange` method to keep it
-synchronized automatically:
+The more "correct" thing to do would be to add a new private field that
+contained the lowercase version of the user's name, somehow always keep
+it up to date, and then index that field. JSimpleDB makes this easy
+using the `@OnChange` annotation:
 
 [source,java]
 ----
@@ -343,7 +348,7 @@ public abstract class User implements JObject {
     // Get this user's lower case username - automatically kept in sync
     @JField(indexed = true)
     public abstract String getLowercaseUsername();
-    protected abstract void setLowercaseUsername(String username);   // note: not public
+    protected abstract void setLowercaseUsername(String username);   // not public
 
     @OnChange("username")
     private void onUsernameChange(SimpleFieldChange<User, String> change) {
@@ -354,12 +359,15 @@ public abstract class User implements JObject {
   // "DAO" methods
 
     // Find users by lowercase username
-    public static NavigableSet<User> getByLowercaseUsername(String lowercaseUsername) {
+    public static NavigableSet<User> getByLowercaseUsername(String lowername) {
         return JTransaction.getCurrent().queryIndex(
-          String.class, "lowercaseUsername", User.class).get(lowercaseUsername);
+          String.class, "lowercaseUsername", User.class).get(lowername);
     }
 }
 ----
+
+Now you've got a fast query by lowercase username, and all the details are contained
+in one place and hidden from other classes.
 
 [[can-i-query-by-any-java-type-what-about-interface-types]]
 Can I query by any Java type? What about interface types?
@@ -373,7 +381,7 @@ How do I do database joins?
 
 Instead of thinking in terms dictated by the database technology,
 JSimpleDB lets you think in more natural terms of sets, specifically
-`NavigableSet`s, which provide efficient range queries, reverse ordering,
+`NavigableSet`, which provides efficient range queries, reverse ordering,
 etc.
 
 JSimpleDB also provides efficient union, intersection, and difference
@@ -441,13 +449,12 @@ Several other popular NoSQL databases are not compatible because of one or more 
 
 * Keys are not sorted (instead, only hashed)
 * Keys have limited length (e.g., at most 64 or 128 bits)
-* ACID semantics not provided
 
 [[why-does-jsimpledb-require-acid-semantics]]
-Why does JSimpleDB require ACID semantics?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Does JSimpleDB require ACID semantics?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The philosophy behind JSimpleDB states that simplicity promotes solid,
+Preferred but not required. The philosophy behind JSimpleDB states that simplicity promotes solid,
 reliable, maintainable code. In particular, if the code is too
 complicated, it becomes unfeasible for developers to prove to themselves
 that the code is fully correct -- and of course if the developers can't
@@ -455,7 +462,7 @@ ensure the code is fully correct, it won't magically become fully
 correct by itself. Stated another way, "complexity kills".
 
 A persistence technology that doesn't provide consistent, ACID-compliant
-transactions is just too difficult for programmers to reason about. In
+transactions can be too difficult for programmers to reason about. In
 addition, recently there has been a change in the traditional belief
 that you can't have both ACID compliance and scalability: Google's
 Spanner database and FoundationDB are
@@ -464,9 +471,10 @@ this assumption wrong] (see also
 http://blog.foundationdb.com/7-things-that-make-google-f1-and-the-foundationdb-sql-layer-so-strikingly-similar[this]
 and http://blog.foundationdb.com/databases-at-14.4mhz[this]).
 
-Actually you can use any key/value store if you want to; you just need to make sure you understand how it affects your program logic.
+In any case, you are welcome to use any key/value store you want to; you just need to make sure you understand how it affects your program logic.
 In particular, JSimpleDB uses the key/value to store both primary object information and secondary (derived) index information.
-If its possible to read those types of information inconsistently in some database, then index queries could return wrong results.
+So, for example, if transaction mutations are not applied atomically, it's possible an index could return results that are
+inconsistent with the fields that it indexes.
 
 [[data-storage-and-layout]]
 Data Storage and Layout
@@ -479,11 +487,18 @@ How does JSimpleDB encode information as keys and values?
 See http://archiecobbs.github.io/jsimpledb/LAYOUT.txt[LAYOUT.txt] for a
 basic overview.
 
+Object IDs are 64 bits (8 bytes), with a prefix that indicates the object type.
+
+Simple field values are encoded as self-delimiting `byte[]` arrays. Because they are self-delimiting, any two simple values and/or
+object ID's can be concatenated. Integral values are stored using an encoding that requires only one byte for small values
+(-118 through 119), two bytes for larger values, etc.
+
 [[configuration]]
 Configuration
 ~~~~~~~~~~~~~
 
-TODO
+See the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/spring/package-summary.html[Spring package]
+for an example of configuring JSimpleDB in a Spring application.
 
 [[schemas-and-versioning]]
 Schemas and Versioning
@@ -512,7 +527,7 @@ way due to some change in your model classes, JSimpleDB requires you to
 declare a new schema (by specifying a new schema version number).
 
 If you try to use an incompatible schema, you'll get a
-SchemaMismatchException when trying to open a new transaction.
+`SchemaMismatchException` when trying to open a new transaction.
 
 [[how-does-jsimpledb-know-that-some-older-version-of-my-code-had-a-different-schema]]
 How does JSimpleDB know that some older version of my code had a different schema?
@@ -574,15 +589,15 @@ with no downtime.
 How will newer versions of my code know how to properly decode objects stored by older versions?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The core API layer records all of the schemas ever used in a database in
-the database meta-data, so it always knows how to decode any object.
+The core API layer records all of the schemas ever used in a database (until you garbage collect them)
+in the database meta-data, so it always knows how to decode any object.
 
 [[what-happens-if-a-newer-schema-version-removes-a-java-model-class-how-can-i-access-those-objects]]
 What happens if a newer schema version removes a Java model class? How can I access those objects?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Objects created by older schema versions whose model class no longer
-exists will have type `UntypedJObject`. If needed, you can access their
+exists are still accessible, but the will have type `UntypedJObject`. If needed, you can access their
 fields using the field introspection methods of the `JTransaction` class.
 Typically, however, deleting a Java model class means you don't need or
 want the data anymore.
@@ -700,7 +715,7 @@ JSimpleDB keeps an internal index on object versions. Therefore, it's
 easy to query for which objects of which types have which versions.
 
 For example, in the CLI to find how many objects of type `Vehicle` have
-version four, you would say
+version four, you could say
 `eval count(all(Vehicle) & queryVersion().get(4))`.
 
 [[i-changed-my-model-classes-and-now-new-transactions-are-failing-with-schemamismatchexception...-now-what-do-i-do]]
