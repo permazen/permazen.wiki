@@ -288,11 +288,13 @@ Person (id fcc57229bf773c29)
     Sally
 ```
 
-To use [LevelDB](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
+To use [RocksDB](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
 
 ```java
-    final LevelDBKVDatabase ldb = new LevelDBKVDatabase();
-    ldb.setDirectory("/tmp/test");
-    ldb.start();
-    final Database coreDb = new Database(ldb);</code>
+    final RocksDBAtomicKVStore kvstore = new RocksDBAtomicKVStore();
+    kvstore.setDirectory("/tmp/test");
+    final RocksDBKVDatabase rocksdb = new RocksDBKVDatabase();
+    rocksdb.setKVStore(kvstore);
+    rocksdb.start();
+    final Database coreDb = new Database(rocksdb);</code>
 ```

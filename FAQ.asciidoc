@@ -439,6 +439,7 @@ Currently the following key/value stores are supported:
 * Any http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL database]
 * http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB]
 * http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
+* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html[RocksDB]
 * http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html[LevelDB]
 * http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html[Raft Distributed Database]
 * For testing, prototyping, and/or non durable usage:
