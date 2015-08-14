@@ -34,11 +34,32 @@ implementations.
 What does the overall design of JSimpleDB look like?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB is has these layers (in order from top to bottom):
+JSimpleDB is has these layers (from top to bottom):
 
 * The *Java model* (or **JSimpleDB**) layer
 * The *core API* layer
 * The *key/value store API* layer
+
+At the bottom layer is a simple `byte[]` array *key/value* database.
+Transactions are supported at this layer and several implementations are included;
+see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/package-summary.html[org.jsimpledb.kv]
+and sub-packages.
+
+On top of that sits the *core API* layer, which provides a rigourous
+database abstraction on top of the key/value store. It supports
+simple fields of any atomic Java type, as well as list, set, and
+map complex fields, tightly controlled schema versioning, simple
+and composite indexes, and lifecycle and change notifications.  It
+is not Java-specific or explicitly object-oriented. The core API
+is provided via the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/Database.html[Database] class.
+
+The top layer is a Java-centric, type safe, object-oriented persistence layer for Java applications.
+The http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JSimpleDB.html[JSimpleDB]
+class represents an instance of the top layer.  It sits on top of the core API layer
+and provides a fully type-safe Java view of a core API database, where all access is through user-supplied
+Java model classes. Database types and fields, as well as listener methods,
+are all declared using Java annotations. `JSimpleDB` also provides
+automatic incremental JSR 303 validation.
 
 The JSimpleDB layer is what Java programmers normally deal with. It's
 main job is mapping an object-oriented, Java-centric presentation onto

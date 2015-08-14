@@ -114,11 +114,9 @@ Once you have defined your classes, programming with JSimpleDB is all normal Jav
 
 A <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> represents a JSimpleDB transaction. The `JTransaction` associated with the current thread is available from the static method `JTransaction.getCurrent()`.
 
-All state associated with JSimpleDB objects lives in the `JTransaction`; the model objects themselves are stateless. When you access a field of a model object, you are implicitly accessing that field's value in the `JTransaction` associated with the current thread. If there is no `JTransaction` open in the current thread, an `IllegalStateException` is thrown.
+All state associated with JSimpleDB objects lives in the `JTransaction`; the model objects themselves are stateless. When you access a field of a model object, you are implicitly accessing that field's value in the `JTransaction` that is associated with object. Each transaction manages its own pool of representative objects.
 
-However, the Java model objects do not change from transaction to transaction like with JPA. You will get, and can use, the exact same `Person` object over and over again in multiple transactions. Of course, the person's fields may have different values in different transactions.
-
-If you try to access a `Person` object in a new transaction when that `Person` has been deleted in some earlier committed transaction, you get a `DeletedObjectException`. You can check for this condition via `JObject.exists()`, and (if need be) recreate the object (with all fields reset) via `JObject.recreate()`.
+If you try to access a `Person` object in a transaction after that `Person` has been deleted, you get a `DeletedObjectException`. You can check for this condition via `JObject.exists()`, and (if need be) recreate the object (with all fields reset) via `JObject.recreate()`.
 
 ### Finding Objects
 
@@ -140,13 +138,15 @@ The parameter to `JTransaction.getAll()` can be any Java type, including interfa
     }
 ```
 
-All objects have an internal 64-bit object ID which is represented by the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if you want to:
+All objects have an internal 64-bit object ID which is represented by the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if, for example, you want to get the representative object from a new or different transaction:
 
 ```java
     public static Person find(ObjId id) {
         return JTransaction.getCurrent().getJObject(id, Person.class);
     }
 ```
+
+The `getJObject()` method simply returns a `Person` object with the specified object ID without checking whether the `Person` actually exists in the transaction; use `exists()` for that.
 
 ### Object Lifecycle
 
@@ -188,7 +188,7 @@ Note the subtle difference between SQL's `ON DELETE SET NULL` and `DeleteAction.
 
 To be be guaranteed to never see any `DeletedObjectException`s, you can do the following:
   1. Avoid configuring reference fields with `DeleteAction.NOTHING`
-  1. Always check `exists()` before using a Java model object that has been brought in from outside the transaction
+  1. Always check `exists()` before using Java model objects acquired directly by object ID
 
 #### Delete Cascade
 
@@ -210,7 +210,7 @@ Given the above `Person` class with no indexes configured, if you wanted to calc
     }
 ```
 
-Having to write that code is a _good_ thing: JSimpleDB is exposing the underlying performance reality and forcing the developer to confront the fact that the cost of calculating this function is an iteration over every `Person` in the database. With other persistence layers such as JPA, this cost would be hidden - the number of database rows visited is decided elsewhere and completely non-obvious from looking at Java code.
+Having to write that code is a _good_ thing: JSimpleDB is exposing the underlying performance reality and forcing the developer to confront the fact that the cost of calculating this function is an iteration over every `Person` in the database. With other persistence layers such as JPA, this cost would be hidden - the number of database rows visited is decided elsewhere and completely non-obvious from looking at Java code or SQL.
 
 With a large database, such a whole database iteration could be impractically slow. At least with JSimpleDB it will be slow for an obvious reason, not mysteriously so. An explicit goal of JSimpleDB is that it not be possible to have queries be horribly slow unless you write them that way yourself!
 
@@ -234,7 +234,8 @@ An index on a single field is basically just a mapping from each field value to 
 
 ```java
     public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
-        return JTransaction.getCurrent().queryIndex(Person.class, "age", Integer.class).asMap();
+        return JTransaction.getCurrent().queryIndex(Person.class,
+          "age", Integer.class).asMap();
     }
 ```
 
@@ -242,7 +243,8 @@ An index on a single field is basically just a mapping from each field value to 
 
 ```java
     public static NavigableSet<Tuple2<Integer, Person>> queryPersonAges() {
-        return JTransaction.getCurrent().queryIndex(Person.class, "age", Integer.class).asSet();
+        return JTransaction.getCurrent().queryIndex(Person.class,
+          "age", Integer.class).asSet();
     }
 ```
 
@@ -252,7 +254,8 @@ For example, if `HappyPerson extends Person` and you only want to find happy peo
 
 ```java
     public static NavigableMap<Integer, NavigableSet<HappyPerson>> queryHappyPersonAges() {
-        return JTransaction.getCurrent().queryIndex(HappyPerson.class, "age", Integer.class).asMap();
+        return JTransaction.getCurrent().queryIndex(HappyPerson.class,
+          "age", Integer.class).asMap();
     }
 ```
 
@@ -264,7 +267,7 @@ Or, suppose your schema has evolved over time and the old superclass `Mammal` wh
     }
 ```
 
-Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` field access method.
+Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` introspection methods.
 
 <b>In all cases, JSimpleDB guarantees type safety</b>, even in the face of arbitrary refactoring of your code over time.
 
@@ -499,11 +502,13 @@ In the case of JPA, some state may be available after a transaction (detached ob
 
 To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", JSimpleDB provides <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/SnapshotJTransaction.html'>snapshot transactions</a>. Snapshot transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
 
-Snapshot transactions are initially empty; you can copy objects between any two transactions (whether "real" or "snapshot) using the `JObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a list of reference paths, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
+Snapshot transactions are initially empty; you can copy objects between any two transactions (of either kind) using the `JObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a list of reference paths, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
 
 Unlike in JPA, where detached objects are just plain objects, a snapshot transaction is a fully functional transaction and supports all JSimpleDB features such as index queries, reference inversion, validation, change notification, etc. As a result, your code works the same either way.
 
 Snapshot transactions make a perfect foundation for user interface presentation models. You can create multiple independent snapshot transactions if needed and keep them around as long as you like. The only thing you can't do with a snapshot transaction is `commit()` it.
+
+Snapshot transactions are also easy to serialize, send to a remote host, and deserialize (it's just a bunch of key/value pairs). The recipient gets an object-level view of the data, can then query indexes, etc. And if the sender and recipient are running different versions of the application, the normal JSimpleDB schema update semantics automatically handle upgrades.
 
 ### Storage IDs
 
@@ -536,7 +541,9 @@ public abstract class Person implements JObject {
 
 ### Indexing in the General Sense
 
-A database _index_ is just a special case of _derived information that is kept up to date automatically for you by the database_. The key benefits of using database indexes are:
+A database _index_ is just a special case of _derived information that is kept up to date automatically for you by the database_.
+
+The key benefits of using database indexes are:
   * Much better performance - usually constant time queries of the indexed information
   * The derived information is kept up-to-date automatically
   * The database hides all the implementation details, keeping your application logic clean
@@ -563,7 +570,7 @@ To maintain an index in JSimpleDB:
   1. Detect relevant changes via `@OnChange`-annotated methods
   1. Update the derived information when a change occurs
 
-Most importantly, the code that implements #1 and #2 above all lives in one Java class.
+Most importantly for maintainability, the code that implements #1 and #2 above can all live in one Java class.
 
 In the example below, we monitor for changes in our set of friends and their ages, and update the average age automatically. This works no matter how the age is modified or where else those changes might be made in your codebase.
 We keep all the code to maintain our custom "friends' average age" index in one place where it belongs - in the data object.
@@ -582,7 +589,7 @@ We keep all the code to maintain our custom "friends' average age" index in one 
   // Keep track of how many friends I have (without locking!)
   protected abstract Counter getNumFriends();
 
-  // Keep track of the sum of my friends' ages
+  // Keep track of the sum of my friends' ages (could also use a Counter here...)
   protected abstract long getFriendsAgeSum();
   protected abstract void setFriendsAgeSum(long ageSum);
 

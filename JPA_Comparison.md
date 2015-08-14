@@ -17,6 +17,7 @@ Here's a quick comparison between JSimpleDB and JPA, the most common Java persis
 | Collection types  | Sets, lists, maps | Sets, lists, maps |
 | Lockless counter type | Not supported | Supported (if key/value does) |
 | Snapshot Transactions | Partial/implicit | Supported     |
+| Object graph serialization | Not supported | Supported     |
 | Query indexes in snapshots | Not supported | Supported     |
 | Field change notifications | Simple types only | Supported     |
 | Notification via reference path | Not supported | Supported     |
@@ -57,11 +58,13 @@ Both JPA and JSimpleDB provide access through plain Java objects (POJO's) that a
 
 ### Transaction Data Access
 
-With JPA, each transaction generates a distinct POJO, even for the same database identity; if you want to re-use a POJO in a new transaction, you have to explicitly reattach (or merge) it in, and get back the new POJO to use. In JSimpleDB, the same actual POJO Java instance is always used to represent the same database identity; no merge is needed. This (non-snapshot) POJO will always draw its state from the transaction associated with the current thread.
+With both JPA and JSimpleDB, the Java objects (POJO's) that represent objects in the database are created anew by each new transaction, even for the same database identity. This is a logical approach, especially in light of the fact that a database identity that exists in one transaction may not exist in another. If you want to "re-use" a POJO in a new transaction, you have to ask the new transaction to find the corresponding POJO for that database identity. As a side effect, the transaction verifies that the object has not been deleted.
+
+In any case, during a transaction a POJO always draws its state from the transaction with which it is associated.
 
 ### Post-Transaction Data Access
 
-Typically transactions need to be short-lived to reduce contention. That means your application is going to copy some data out of the transaction into memory for use later after the transaction closes. So the next inherent problem is how do you copy that data out and how do you access it once the transaction closes?
+Typically transactions need to be short-lived to reduce contention. That means your application is going to copy some data out of the transaction into memory for use later after the transaction closes. So the next inherent problem is how do you copy that data out, and how do you access it once the transaction closes?
 
 For Java applications, it's very convenient if this post-transaction access can use the same POJO-based Java API as normal transaction access. Indeed, both JPA and JSimpleDB have this feature, but take different approaches.
 
@@ -71,17 +74,19 @@ With JPA, POJO's retain some of their state after a transaction ends, becoming "
 
 There are several downsides with this approach. First, JPA's cache is always separate from, and in addition to, whatever cache is provided by the database itself. This means that if the database is also caching data in memory during a transaction, that cache is completely redundant and wasting memory.
 
-Another downside is that the set of data you need to access after a transaction ends is not necessarily equal to the set of data that you happened to access and bring into the cache during the transaction (though the former should always be a subset of the latter). However, JPA equates these notions, causing potentially wasted memory. For example, if during a transaction you access an object and iterate through some large collection property (perhaps to calculate some aggregate value), that collection will be cached in memory after the transaction as long as you keep a reference to the object, even if all you actually needed after the transaction was a few simple properties of the object.
+Another downside is that the set of data you need to access after a transaction ends is not necessarily equal to the set of data that you happened to access and bring into the cache during the transaction (though the former should always be a subset of the latter). However, JPA equates these notions, causing potentially wasted memory. For example, if during a transaction you access an object and iterate through some large collection property (perhaps to calculate some aggregate value), that collection will be cached in memory after the transaction as long as you keep a reference to the object, even if all you actually needed after the transaction was a few non-collection properties of the object.
 
-A third downside to the JPA approach is that the post-transaction state available from detached JPA POJO's is impossible to query against. In other words, there is no way to perform the normal JPA queries (SQL, JPQL, Criteria) outside of a transaction.
+A third downside to the JPA approach is that the post-transaction state available from detached JPA POJO's is impossible to query against. In other words, there is no way to perform the normal JPA queries (SQL, JPQL, Criteria) outside of a transaction. You may have loaded every user into memory, but once the transaction ends there's no way to query those users by username.
 
-In the JSimpleDB approach, transaction POJO's don't retain any state when the transaction closes; trying to access them results in an exception. In fact, JSimpleDB doesn't cache any data: JSimpleDB POJO's represent a direct view of the data in the database as seen through the current transaction. If for some reason the caching already provided by the transaction itself is not sufficient, this can be easily (and more appropriately) handled in a separate key/value caching layer.
+In the JSimpleDB approach, POJO's don't retain state when their transaction closes, and trying to access them results in an exception. In fact, JSimpleDB doesn't cache any data: JSimpleDB POJO's represent a direct view of the data in the database as seen through the open transaction. If for some reason the caching already provided by the transaction itself is not sufficient, this can be easily (and more appropriately) handled in a separate key/value caching layer.
 
 JSimpleDB does however provide explicit post-transaction data access support, using "snapshot" transactions. These are lightweight, in-memory transactions that start out completely empty. Any data that you need to access after the transaction closes you "copy out" of the real transaction into a snapshot transaction. JSimpleDB provides methods to make this operation easy, for anything from a single object to an arbitrary graph of objects (with potentially circular references) that you define. This way, the data available in the snapshot transaction (and taking up memory) is always exactly what you specified that you needed, no more no less.
 
-In addition, snapshot transactions have all of the functionality of normal transactions; you can query indexes, get notified of changes, etc. Querying for data in a snapshot transaction works exactly the same way as querying for data in a "real" transaction. The only thing you can't do with a snapshot transaction is `commit()` it. As a side note, snapshot transations generate their own distinct POJO's: whereas normal transactions share the same POJO representatives, JSimpleDB provides a distinct "snapshot" POJO for each snapshot transaction; each snapshot POJO in turn "knows" which snapshot transaction it is associated with.
+Snapshot transactions have all of the functionality of normal transactions; you can query indexes, get notified of changes, etc. Querying for data in a snapshot transaction works exactly the same way as querying for data in a "real" transaction. The only thing you can't do with a snapshot transaction is `commit()` it. Like regular transactions, snapshot transations generate their own distinct POJO's.
 
-In addition, if necessary you can create multiple snapshot transactions, and they will persist for as long as you hold a reference to them. The support for copying objects between a "real" transaction and snapshot transaction works in general between any two transactions, whether real or snapshot.
+If necessary you can create multiple snapshot transactions, and they will persist for as long as you hold a reference to them. The support for copying objects between a "real" transaction and snapshot transaction works in general between any two transactions, whether real or snapshot.
+
+Finally, you can create snapshot transactions on top of raw key/value stores, effectively creating an ad hoc in-memory database. This allows for clean serialization solutions. For example, one machine could populate a snapshot transaction with a graph of objects and send the serialized key/value store to a remote machine which then creates its own snapshot transaction of the same data, from which is can perform efficient index queries, etc.
 
 ## Problem #3: Relationships and Collections
 
@@ -138,7 +143,7 @@ The Java language itself does not have any built-in notion of an "index". In reg
 
 JPA does not directly provide access to indexes; neither does SQL itself. Instead, it leaves it up to you to ensure that that whatever queries you are performing are going to be efficient. This of course depends not only on the queries themselves and what indexes are defined on the database, but also on how JPA translates your query into SQL, and how the database maps that SQL into a query plan. The many layers involed can make this simple determination surprisingly difficult.
 
-In contrast, JSimpleDB provides a direct Java-level view into your defined indexes using the `NavigableMap` interface. As a result, JSimpleDB doesn't have or need a "query language". All queries are performed using normal Java, and their efficiency (or lack thereof) will be obvious when looking at the code.
+In contrast, JSimpleDB provides a direct Java-level view into your defined indexes using the `NavigableMap` and `Index` interfaces. As a result, JSimpleDB doesn't have or need a "query language". All queries are performed using normal Java, and their efficiency (or lack thereof) will be obvious when looking at the code.
 
 In addition, there is less need for composite (multi-field) indexes. In JSimpleDB, every index resolves to a `NavigableSet` of objects, and these sets can always be efficiently unioned and intersected using the methods in the `NavigableSets` utility class. For example:
 
