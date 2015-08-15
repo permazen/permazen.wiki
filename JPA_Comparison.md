@@ -193,14 +193,15 @@ JSimpleDB supports Java types precisely and sorts them naturally. It requires th
 It is often the case that you want your application to be automatically notified when certain database fields are modified. For example, you might have a console displaying information read from the database. You want the console to update whenever the information changes, but you don't want the console to have to continually poll the database. Instead, you just want to be notified only when there is a change to the specific data you are displaying.
 
 There are really two different versions of this problem, the first being a special case of the second:
-1. You want to be notified about changes originating from within your own application
-1. You want to be notified about changes originating from any application instance that is connected to your same database
 
-JPA only provides a (partial) solution to the first level, using annotations like `@PrePersist` and `@PreUpdate`. This mechanism exists entirely internal to JPA, and only the application doing the modification gets notified.
+1. You want to be notified about changes originating from within the same application instance
+2. You want to be notified about changes originating from any application instance that is connected to the database
 
-Most SQL databases support triggers for notification, but sadly JPA provides no mechanism to propagate trigger notifications backup the stack to Java code.
+JPA only provides a (partial) solution to the first version of this problem, using annotations like `@PrePersist` and `@PreUpdate`. This mechanism exists entirely internal to JPA, and only the application doing the modification gets notified.
 
-JSimpleDB provides a simple solution to the more general version of this problem based on support from the underlying key/value store. The Key/value databsase [`KVTransaction`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVTransaction.html) API includes a `watchKey()` method, which returns a `Future` that fires when the specified key is modified by a committed transaction.
+While SQL databases support triggers for notification, sadly JPA provides no mechanism to propagate trigger notifications back up the stack to Java code.
+
+JSimpleDB provides a simple solution to the more general version of this problem based on support from the underlying key/value store. The Key/value database [`KVTransaction`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVTransaction.html) API includes a `watchKey()` method, which returns a `Future` that fires when the specified key is modified by a committed transaction.
 
 Due to underlying limitations, not all key/value database implementations support `watchKey()`, but several do including [`FoundationKVDatabase`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html), [`RocksDBKVDatabase`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html), [`LevelDBKVDatabase`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), and the [`RaftKVDatabase`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html) distributed key/value database.
 
