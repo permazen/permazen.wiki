@@ -29,6 +29,7 @@ Here's a quick comparison between JSimpleDB and JPA, the most common Java persis
 | Rolling online schema changes | Not supported | Supported     |
 | Spring integration | Supported | Supported     |
 | Delete actions    | Supported via DDL | Supported     |
+| Watch for DB changes | Not supported | Supported     |
 | XML import/export objects | Not supported | Supported     |
 | Command-line client | Only via SQL database | Supported     |
 | CLI parses Java expressions | Not supported | Supported     |
@@ -187,7 +188,25 @@ JPA has no solution to the type mismatch problem because it only works with SQL 
 
 JSimpleDB supports Java types precisely and sorts them naturally. It requires that all types have a well defined range of values, sort order, and equality semantics that behave identically both for Java instances and database-encoded values. JSimpleDB allows you to define your own custom types; these are first-class types that may be indexed, form collections, etc.
 
-## Problem #6: Database Schema and Upgrades
+## Problem #6: Notification of Database Changes
+
+It is often the case that you want your application to be automatically notified when certain database fields are modified. For example, you might have a console displaying information read from the database. You want the console to update whenever the information changes, but you don't want the console to have to continually poll the database. Instead, you just want to be notified only when there is a change to the specific data you are displaying.
+
+There are really two different versions of this problem, the first being a special case of the second:
+1. You want to be notified about changes originating from within your own application
+1. You want to be notified about changes originating from any application instance that is connected to your same database
+
+JPA only provides a (partial) solution to the first level, using annotations like `@PrePersist` and `@PreUpdate`. This mechanism exists entirely internal to JPA, and only the application doing the modification gets notified.
+
+Most SQL databases support triggers for notification, but sadly JPA provides no mechanism to propagate trigger notifications backup the stack to Java code.
+
+JSimpleDB provides a simple solution to the more general version of this problem based on support from the underlying key/value store. The Key/value databsase [`KVTransaction`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVTransaction.html) API includes a `watchKey()` method, which returns a `Future` that fires when the specified key is modified by a committed transaction.
+
+Due to underlying limitations, not all key/value database implementations support `watchKey()`, but several do including [`FoundationKVDatabase`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html), [`RocksDBKVDatabase`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html), [`LevelDBKVDatabase`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), and the [`RaftKVDatabase`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html) distributed key/value database.
+
+The [`JTransaction`](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/jsimpledb/JTransaction.html) class provides a `getKey()` method that returns the key associated with any field in any object. So it's easy to get notified of a change in one object field. It's also possible to monitor an arbitrary subset of the database, by watching a "sentinel" field that gets modified by `@OnChange` notifications.
+
+## Problem #7: Database Schema and Upgrades
 
 A more challenging inherent problem with database persistence, no matter what language the application is written in, is that application code and the structure of the data it persists changes and evolves over time. The challenge is how to safely manage changes to the structure of data when the application is upgraded.
 
@@ -199,7 +218,7 @@ Instead of going backward into schemaless anarchy, the more correct fix for the 
 
 JSimpleDB does exactly this, and it does it (as always) in a Java-centric way. All objects are versioned, and you are allowed to change your object hierarchy any way you want. When an new application version encounters an object with an older schema version, the object is notified via any `@OnVersionChange`-annotated methods with all of the information it needs to migrate the object. The rest of the application need not be aware that any schema change has occurred. Object are also indexed by version, which facilitates schema migration by, for example, making it easy to write an object version migration background thread.
 
-## Problem #7: Command Line Access
+## Problem #8: Command Line Access
 
 The next inherent problem with Java and persistence is that Java is not the most convenient tool for various administration tasks relating to databases. Some kind of command line tool is needed that allows _ad hoc_ data manipulation, queries, dump/restore, etc.
 
@@ -219,7 +238,7 @@ In addition, you can also extend the functionality of the command line tool with
 
 JSimpleDB also makes it easy to embed the CLI into your own application. For example, you can make it accessible via `telnet`.
 
-## Problem #8: GUI Tools
+## Problem #9: GUI Tools
 
 In addition to command line tools, for most databases there is some graphical user interface (GUI) tool as well. These tools are more or less the GUI equivalent of the corresponding CLI tools. Therefore, they have the same advantages and disadvantages. In particular, like the CLI tools, they are also detached from the world of Java.
 
