@@ -53,15 +53,17 @@ and composite indexes, and lifecycle and change notifications.  It
 is not Java-specific or explicitly object-oriented. The core API
 is provided via the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/Database.html[Database] class.
 
-The top layer is a Java-centric, type safe, object-oriented persistence layer for Java applications.
+The *Java model* or *JSimpleDB* layer is a Java-centric, type safe, object-oriented persistence layer for
+Java applications. It sits on top of the core API layer
+and provides a fully type-safe, Java-centric view of a core API database.
+All data access is through user-supplied Java model classes.
+Database types and fields, as well as listener methods,
+are all inferred from a simple set of Java annotations.
+This layer also provides automatic incremental JSR 303 validation.
 The http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JSimpleDB.html[JSimpleDB]
-class represents an instance of the top layer.  It sits on top of the core API layer
-and provides a fully type-safe Java view of a core API database, where all access is through user-supplied
-Java model classes. Database types and fields, as well as listener methods,
-are all declared using Java annotations. `JSimpleDB` also provides
-automatic incremental JSR 303 validation.
+class represents an instance of the top layer.
 
-The JSimpleDB layer is what Java programmers normally deal with. It's
+This top layer is what Java programmers normally deal with. It's
 main job is mapping an object-oriented, Java-centric presentation onto
 the simpler structure/field world of the Core API. In turn, the core API
 relies on the key/value store API to provide a basic sorted,
@@ -98,7 +100,8 @@ layer also provides support for *complex* field types: *List*, *Set*, and *Map*.
 Indexes on both simple and complex fields are supported, and composite
 indexes on multiple simple fields are supported.
 
-The set of all object types and their fields defines a **schema**. The
+The set of all object types and their fields defines a **schema**.
+With certain restrictions, the
 core API allows multiple different schemas to exist at the same time in
 the same database; each schema has a unique integer **version**. As a
 consequence, all objects in the database are versioned. An object type
@@ -175,14 +178,12 @@ JSimpleDB supports the following simple types out of the box:
 Can I create my own simple types?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Yes, by writing a class that subclasses http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html[FieldType].
+Yes, by writing a class that subclasses http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html[FieldType], annotating it with `@JFieldType`, and putting in on the classpath.
 
 An easy way to create a custom type for any type that can be encoded as
 a `String` is to pass an appropriate `Converter<T, String>` to a new
-instance of http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/StringEncodedType.html[StringEncodedType].
-
-You can also provide custom types annotated with `@JFieldType` on the
-classpath.
+instance of http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/StringEncodedType.html[StringEncodedType]. Database equality and sort order then derives from
+the string representation.
 
 [[how-are-enum-values-stored]]
 How are `Enum` values stored?
@@ -198,6 +199,9 @@ an `Enum` model class to a different package without requiring a schema
 change. However, if you add or change an `Enum` value, that forces a
 schema change. You can then supply an `@OnVersionChange` method to map
 between the old and new values.
+
+Unlike with JPA, it's not possible to read an `Enum` value that doesn't exist
+from the database.
 
 [[what-collection-types-are-supported]]
 What collection types are supported?
