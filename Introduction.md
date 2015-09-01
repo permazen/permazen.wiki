@@ -514,7 +514,7 @@ Snapshot transactions are also easy to serialize, send to a remote host, and des
 
 Underneath the covers, every JSimpleDB model class, field, and composite index has a unique **storage ID**. Internally, database identity and overall schema structure are defined by storage ID's, not names. The storage ID's, in encoded form, are used to prefix keys in the underlying key/value store.
 
-In other words, storage IDs provide a level of indirection between your Java code and database identity, allowing your Java code to change more freely while also providing a flexible, controlled and well-defined way to update database contents (if necessary) when the schema does change. See [Schema Management](#schema-Management) for more info on schema updates.
+In other words, storage IDs provide a level of indirection between your Java code and database identity, allowing your Java code to change more freely while also providing a flexible, controlled and well-defined way to update database contents (if necessary) when the schema does change. See [Schema Management](#schema-management) for more info on schema updates.
 
 Unless you specify them explicitly, JSimpleDB will auto-generate storage ID's for you by hashing the name of the class, field, or composite index. So you normally do not need to bother with storage ID's.
 
