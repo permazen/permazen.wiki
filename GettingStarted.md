@@ -1,7 +1,7 @@
 ## Demonstration
 
 To see a simple JSimpleDB database in action, download the JSimpleDB distribution ZIP file:
-  1. Download and unzip [jsimpledb-1.3.1.zip](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-1.3.1.zip)
+  1. Download and unzip [jsimpledb-1.3.2.zip](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-1.3.2.zip)
   1. Run `java -jar jsimpledb-gui.jar` to start up the GUI on port 8080
   1. Run `java -jar jsimpledb-cli.jar` to start up the command line interface
 
