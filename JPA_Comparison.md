@@ -17,6 +17,8 @@ Here's a quick comparison between JSimpleDB and JPA, the most common Java persis
 | Collection types  | Sets, lists, maps | Sets, lists, maps |
 | Lockless counter type | Not supported | Supported (if key/value does) |
 | Snapshot Transactions | Partial/implicit | Supported     |
+| Uniqueness constraint exclusions | No | Supported     |
+| Transactional validation | No | Supported     |
 | Object graph serialization | Not supported | Supported     |
 | Query indexes in snapshots | Not supported | Supported     |
 | Field change notifications | Simple types only | Supported     |
