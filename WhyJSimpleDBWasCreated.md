@@ -22,7 +22,7 @@ And why are some fields of an object available after the transaction closes but 
 
 This is really a _language_ problem. Java is a great language for expressing algorithms using object-oriented data, and SQL is a great language for querying and updating tabular data.
 
-Solutions lik JPA attempt to use Java as a language for querying and updating tabular data, which in some ways gives you the worst of both worlds. For example:
+Solutions like JPA attempt to use Java as a language for querying and updating tabular data, which in some ways gives you the worst of both worlds. For example:
   * Databases have a limited range of column types that don't exactly match normal and/or custom Java types.
   * There is a lack of visibility into how Java queries are translated into actual database queries:
     * You can't tell if a database query will be fast or slow just by looking at it; you have to know how your ORM layer converts it into SQL, which columns are indexed, how smart the query optimizer is and what query plan it will use, and whether the database keeps a "secret" index for any aggregate functions.
