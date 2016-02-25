@@ -1,3 +1,7 @@
+## Paper
+
+Prefer academic papers? See [JSimpleDB: Language-Natural Persistence for Java](https://cdn.rawgit.com/archiecobbs/jsimpledb/master/paper.pdf).
+
 ## Java & Databases: A Love/Hate Relationship
 
 Databases were created long before Java. They serve their function well.
