@@ -10,7 +10,7 @@ JSimpleDB also adds important new features that traditional databases don't prov
 
 In other words, for the most part JSimpleDB is not trying to create solutions where none existed before. Rather, it's trying to reimplement many of the same, well-tested ideas and algorithms used in traditional databases in a way that is simpler and more natural for Java programmers. So simplicity and maintainability are primary benefits, but as it happens, new solutions to some problems that traditional databases _don't_ solve for you also become easy and natural.
 
-The paper [JSimpleDB: Language-Natural Persistence for Java](https://cdn.rawgit.com/archiecobbs/jsimpledb/master/paper.pdf) describes the issues that are inherent to persistence programming and how JSimpleDB addresses them.
+The paper [JSimpleDB: Language-Driven Persistence for Java](https://cdn.rawgit.com/archiecobbs/jsimpledb/master/jsimpledb-language-driven.pdf) describes the issues that are inherent to persistence programming and how JSimpleDB addresses them.
 
 ## A Persistence Layer
 

@@ -1,6 +1,6 @@
 ## Paper
 
-Prefer academic papers? See [JSimpleDB: Language-Natural Persistence for Java](https://cdn.rawgit.com/archiecobbs/jsimpledb/master/paper.pdf).
+Prefer academic papers? See [JSimpleDB: Language-Driven Persistence for Java](https://cdn.rawgit.com/archiecobbs/jsimpledb/master/jsimpledb-language-driven.pdf).
 
 ## Java & Databases: A Love/Hate Relationship
 
