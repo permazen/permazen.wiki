@@ -77,7 +77,7 @@ public void doWhatever() {
 }
 ```
 
-In addition, for some key/value stores, a `RetryTransactionException` can mean that the transaction may have actually succeeded. Therefore, transactions must be written so as to be idempotent. Often this is already the case (e.g., creating a new user where the username must be unique), but in cases where it's not, the `java.util.UUID` class can be used make things idempotent:
+In addition, for some key/value stores, a `RetryTransactionException` can mean that the transaction may have actually succeeded (this scenario is inevitable with distributed databases). Therefore, transactions must be written so as to be idempotent. Often this is already the case (e.g., creating a new user where the username must be unique), but in cases where it's not, the `java.util.UUID` class can be used make things idempotent:
 
 ```java
 @JSimpleClass
