@@ -278,7 +278,7 @@ public abstract class User implements JObject {
     public static User getByUsername(String username) {
         final NavigableSet<User> users = JTransaction.getCurrent().queryIndex(
           String.class, "username", User.class).get(username);
-        return users != null ? users.iterator().next() : null;
+        return users != null ? users.first() : null;
     }
 }
 

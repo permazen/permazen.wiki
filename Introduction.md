@@ -912,11 +912,11 @@ You can see the use of the built-in top-level functions `count()`, `all()`, `for
 Now let's set a few variables for some planets we are interested in:
 
 ```
-JSimpleDB> eval $earth = filter(all(Planet), $x, $x.name.equals("Earth")).iterator().next()
+JSimpleDB> eval $earth = filter(all(Planet), $x, $x.name.equals("Earth")).first()
 org.jsimpledb.demo.Planet$$JSimpleDB@364ee37d
 JSimpleDB> eval $earth.mass
 5.97E24
-JSimpleDB> eval $jupiter = filter(all(Planet), $x, $x.name.equals("Jupiter")).iterator().next()
+JSimpleDB> eval $jupiter = filter(all(Planet), $x, $x.name.equals("Jupiter")).first()
 org.jsimpledb.demo.Planet$$JSimpleDB@4cd452db
 ```
 
