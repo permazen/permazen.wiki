@@ -203,12 +203,14 @@ If your key/value store supports `KVTransaction.watchKey()`, efficient automated
 
   * For each view (or class of views), create a database object containing a `Counter` to be incremented any time the view needs to be refreshed
   * Add `@OnCreate`, `@OnDelete`, and/or `@OnChange` method(s) as needed to monitor for the relevant changes in the database
-  * Within the method(s), increment the `Counter`
+  * Within the annotated method(s), increment the `Counter`
 
-At this point we have a `Counter` that increments every time the view needs to refresh:
+At this point we have a `Counter` that increments every time the view needs to refresh. Now we finish up as follows:
 
-  * Have the view monitor the `Future` returned by `KVTransaction.watchKey()`, where the key to watch corresponds to the `Counter` field (use `JTransaction.getKey()` to determine which key to watch)
+  * Have each view monitor a `Future` returned by `KVTransaction.watchKey()`, where the key to watch corresponds to the `Counter` field (use `JTransaction.getKey()` to determine which key to watch)
   * When the `Future` triggers, refresh the model and view, get a new `Future`, and repeat
+
+If you're using `RaftKVDatabase`, it is safe to load the model in a read-only transaction with `EVENTUAL_COMMITTED` consistency, which means no network traffic will be required.
 
 Now you don't need a "Refresh" button :)
 
