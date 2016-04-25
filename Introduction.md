@@ -22,7 +22,7 @@ JSimpleDB also includes [RaftKVDatabase](http://archiecobbs.github.io/jsimpledb/
 
 ### "Normal" Java vs. "Persistence" Java
 
-JSimpleDB eliminates the distinction between "normal Java" and "persistence Java".
+JSimpleDB tries to minimize the distinction between "normal Java" and "persistence Java".
 
 For example, JSimpleDB does not have or need a "query language". All data access is done through normal Java code, using objects and method calls.
 
