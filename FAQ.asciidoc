@@ -277,7 +277,7 @@ public abstract class User implements JObject {
     // Find user by username
     public static User getByUsername(String username) {
         final NavigableSet<User> users = JTransaction.getCurrent().queryIndex(
-          String.class, "username", User.class).get(username);
+          String.class, "username", User.class).asMap().get(username);
         return users != null ? users.first() : null;
     }
 }
@@ -386,7 +386,7 @@ public abstract class User implements JObject {
     // Find users by lowercase username
     public static NavigableSet<User> getByLowercaseUsername(String lowername) {
         return JTransaction.getCurrent().queryIndex(
-          String.class, "lowercaseUsername", User.class).get(lowername);
+          String.class, "lowercaseUsername", User.class).asMap().get(lowername);
     }
 }
 ----
