@@ -156,9 +156,9 @@ public abstract class User implements HasName {
      *  sorted in reverse order by username
      */
     public static Stream<User> getByUsernamePrefix(String prefix) {
-        return JTransaction.getCurrent().queryIndex(User.class,
-          "username", String.class).asMap().subMap(prefix, prefix + '\u0000')
-          .descendingSet().values().stream().flatMap(NavigableSet::stream);
+        return JTransaction.getCurrent().queryIndex(User.class, "username",
+          String.class).asMap().subMap(prefix, true, prefix + '\u0000', false)
+          .descendingMap().values().stream().flatMap(NavigableSet::stream);
     }
 
     /**
