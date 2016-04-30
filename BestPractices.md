@@ -53,11 +53,11 @@ public abstract class Config {
      * Get the singleton instance.
      */
     public static Config getInstance() {
-        final NavigableSet<Config> set = JTransaction.getCurrent().getAll(Config.class);
+        final JTransaction jtx = JTransaction.getCurrent();
         try {
-            return set.first();
+            return jtx.getAll(Config.class).first();
         } catch (NoSuchElementException e) {
-            return JTransaction.getCurrent().create(Config.class);
+            return jtx.create(Config.class);
         }
     }
 
@@ -65,9 +65,120 @@ public abstract class Config {
 }
 ```
 
+## Getting Objects Out Of Transactions
+
+Applications often need access to database objects after a transaction closes. Unlike JPA, where you can keep using "detached" database objects after a transaction closes (sort-of), JSimpleDB database objects become inaccessible once a transaction closes. Therefore, if you need to access object data after closing a transaction, you must explicitly "copy out" the database objects into a separate, in-memory transaction while the database transaction is still open.
+
+Although this adds an extra step, it has two benefits: it gives you more precise control over exactly what data gets held in memory after a transaction closes, and because the in-memory transaction behaves just like any other transaction, you can query your "detached" data using index queries, query for objects by type, etc.
+
+Copying out individual objects is easy using `JObject.copyOut()`:
+
+```java
+// Note: the invoker of this method may be outside of any transaction
+@Transactional
+public User findUser(Predicate<? super User> predicate) {
+    final User user = JTransaction.getCurrent().getAll(User.class)
+      .stream().filter(predicate).findAny().orElse(null);
+    return user != null ? user.copyOut() : null;
+}
+```
+
+It's often the case that a database object has one or two "related objects" that should always go with it when doing such a copy. For example, you probably want to display each `User`'s account name in some table of users in the GUI, etc.. So each `User` has its `Account` as a "related object", and you always want an object's "related objects" to also be copied out whenever it is.
+
+You can codify this practice with a `HasRelatedObjects` interface:
+
+```java
+public interface HasRelatedObjects<T extends HasRelatedObjects<T>> extends JObject {
+
+    /**
+     * Stream this object's related objects.
+     *
+     * <p>
+     * Subclasses should override as necessary.
+     */
+    default Stream<? extends JObject> getRelatedObjects() {
+        return Stream.empty();
+    }
+
+    /**
+     * Copy out this object and all its {@linkplain #getRelatedObjects related objects}
+     * into the current in-memory snapshot transaction.
+     */
+    default T copyOutWithRelated() {
+        return this.copyOutWithRelated(
+          this.getTransaction().getSnapshotTransaction(), new CopyState());
+    }
+
+    /**
+     * Copy out this object and all its {@linkplain #getRelatedObjects related objects}
+     * into the specified destination transaction, using the provided copy state to
+     * track what's been copied already.
+     */
+    @SuppressWarnings("unchecked")
+    default T copyOutWithRelated(JTransaction dest, CopyState seen) {
+        final JTransaction jtx = this.getTransaction();
+        final T thisCopy = (T)jtx.copyTo(dest, this, null, seen);
+        jtx.copyTo(dest, seen, this.getRelatedObjects().collect(Collectors.toSet()));
+        return thisCopy;
+    }
+}
+```
+
+Now you can override `getRelatedObjects()` in subclasses and subinterfaces so that `copyOutWithRelated()` always includes the related objects, as defined by that class:
+
+```java
+public interface HasAccount<T extends HasAccount<T>> extends HasRelatedObjects<T> {
+
+    @NotNull
+    Account getAccount();
+    void setAccount(Account account);
+
+    @Override
+    default Stream<? extends JObject> getRelatedObjects() {
+        return Stream.concat(HasRelatedObjects.super.getRelatedObjects(),
+          Collections.singleton(this.getAccount()).stream());
+    }
+}
+
+public abstract class User extends HasAccount<User> {
+
+    // Now User.getRelatedObjects() will include the user's account
+}
+```
+
+## Getting Objects Into Transactions
+
+A common operation in many applications is when you want to reacquaint yourself with a database object. That is, you have a detached object from a prior transaction, and you want to find the current version of that object in the current transaction. Adding a `getDatabaseInstance()` method makes this easy:
+
+```java
+public interface HasDatabaseInstance<T extends HasDatabaseInstance<T>> extends JObject {
+
+    /**
+     * Get the instance in the current transaction corresponding to
+     * this instance, wherever it came from.
+     */
+    @SuppressWarnings("unchecked")
+    public T getDatabaseInstance() {
+        return (T)JTransaction.getCurrent().getJObject(this);
+    }
+}
+
+public abstract class User extends HasDatabaseInstance<User> {
+
+    // Now User.getDatabaseInstance() returns the User in the current transaction
+}
+```
+
+Of course, instead of using interfaces like `HasRelatedObjects` and `HasDatabaseInstance`, you have the option of putting that functionality into a common superclass from which your database model classes extend.
+
 ## Transaction Retries
 
-JSimpleDB key/value stores are permitted to throw `RetryTransactionException`s in cases of conflicts, optimistic lock failure, etc. Therefore, code must be prepared to retry. The easiest way to do this is with the `@RetryTranasaction` annotation from dellroad-stuff, e.g.:
+JSimpleDB key/value stores are permitted to throw `RetryTransactionException`s in cases of conflicts, optimistic lock failure, deadlock avoidance, etc.
+In fact, any database that supports simultaneous transactions and guarantees a basic level of transaction consistency will have such an exception.
+
+For some key/value stores, a `RetryTransactionException` can mean that the transaction may have actually succeeded. In fact, this scenario is inevitable with any distributed database.
+
+Therefore, application code must be prepared to retry. One easy way to do this is with the `@RetryTranasaction` annotation from dellroad-stuff (or another similar option), e.g.:
 
 ```java
 @RetryTranasaction
@@ -77,7 +188,7 @@ public void doWhatever() {
 }
 ```
 
-In addition, for some key/value stores, a `RetryTransactionException` can mean that the transaction may have actually succeeded (this scenario is inevitable with distributed databases). Therefore, transactions must be written so as to be idempotent. Often this is already the case (e.g., creating a new user where the username must be unique), but in cases where it's not, the `java.util.UUID` class can be used make things idempotent:
+Moreover, because a retried exception may have actually succeeded the first time, transactions must be written so as to be idempotent. Often this is already the case (e.g., creating a new user where the username must be unique), but in cases where it's not, the `java.util.UUID` class can be used make things idempotent:
 
 ```java
 @JSimpleClass
@@ -219,3 +330,4 @@ Now you don't need a "Refresh" button :)
 The `NavigableSetPager` utility class is useful for paging through a `NavigableSet` of query results.
 
 In particular, use it when implementing a paging table view with *Previous* and *Next* buttons.
+
