@@ -109,6 +109,14 @@ public abstract class Account implements HasName {
           User.class, "account", Account.class).asMap().get(this);
         return users != null ? users : Collections.emptySet();
     }
+
+    /**
+     * Get the total balance of all accounts.
+     */
+    public static double getTotalBalance() {
+        return this.getTransaction().getAll().stream()
+          .mapToDouble(Account::getBalance).sum().orElse(0);
+    }
 }
 
 @JSimpleClass
@@ -126,7 +134,7 @@ public abstract class User implements HasName {
     public abstract void setAccount(Account account);
 
     /**
-     * Find user by username.
+     * Find user by username (exact match).
      *
      * @param username user's username
      * @return corresponding user, or null if not found
@@ -138,6 +146,19 @@ public abstract class User implements HasName {
         } catch (NoSuchElementException e) {
             return null;        // not found
         }
+    }
+
+    /**
+     * Find users by username prefix and return in descending order by username.
+     *
+     * @param prefix username prefix
+     * @return all users whose usernames start with {@code prefix}
+     *  sorted in reverse order by username
+     */
+    public static Stream<User> getByUsernamePrefix(String prefix) {
+        return JTransaction.getCurrent().queryIndex(User.class,
+          "username", String.class).asMap().subMap(prefix, prefix + '\u0000')
+          .descendingSet().values().stream().flatMap(NavigableSet::stream);
     }
 
     /**
