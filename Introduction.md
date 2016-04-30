@@ -66,6 +66,97 @@ Of note:
  * This makes life easier, but there is no requirement that the model class extend or implement anything
  * JSimpleDB ensures generated subclasses always implement <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
 
+## More Examples
+
+Sometimes a source file is worth a thousand words, so...
+
+```java
+public interface HasName {
+
+    @JField(indexed = true)
+    String getName();
+    void setName(String name);
+
+    /**
+     * Find all objects of the specified type having the specified name.
+     *
+     * @param name name to search for
+     * @param type type to search for
+     * @return all objects of type {@code type} having that name
+     */
+    public static Set<T> findByName(String name, Class<T> type) {
+        final Set<T> objs = JTransaction.getCurrent().queryIndex(
+          type, "name", String.class).asMap().get(name);
+        return objs != null ? objs : Collections.emptySet();
+    }
+}
+
+@JSimpleClass
+public abstract class Account implements HasName {
+
+    public abstract float getBalance();
+    public abstract setBalance(float balance);
+
+    public boolean isSuspended() {
+        return this.getBalance() <= 0.0f;
+    }
+
+    /**
+     * Get all users associated with this account.
+     */
+    public Set<User> getUsers() {
+        final Set<User> users = this.getTransaction().queryIndex(
+          User.class, "account", Account.class).asMap().get(this);
+        return users != null ? users : Collections.emptySet();
+    }
+}
+
+@JSimpleClass
+public abstract class User implements HasName {
+
+    @NotNull
+    @Pattern("[a-z][a-z0-9]+")
+    @JField(indexed = true, unique = true)
+    public abstract String getUsername();
+    public abstract void setUsername(String username);
+
+    @NotNull
+    @JField(cascadeDelete = true)
+    public abstract Account getAccount();
+    public abstract void setAccount(Account account);
+
+    /**
+     * Find user by username.
+     *
+     * @param username user's username
+     * @return corresponding user, or null if not found
+     */
+    public static User getByUsername(String username) {
+        try {
+            return JTransaction.getCurrent().queryIndex(User.class,
+              "username", String.class).asMap().get(username).first();
+        } catch (NoSuchElementException e) {
+            return null;        // not found
+        }
+    }
+
+    /**
+     * Create new user.
+     *
+     * @param username new user's username
+     * @param name new user's name
+     * @return the new user
+     */
+    @Transactional
+    public static User createUser(Account account, String username, String name) {
+        final User user = JTransaction.getCurrent().create(User.class);
+        user.setUsername(username);
+        user.setName(name);
+        return user;
+    }
+}
+```
+
 ### Field Types
 
 JSimpleDB supports three kinds of fields: **simple** atomic fields, **complex** collection fields, and lock-free **counter** fields.
@@ -96,7 +187,7 @@ public abstract class Person implements JObject {
 
     public abstract Set<Integer> wrapperSet();      // element type is java.lang.Integer
 
-    @JField(type = "int")
+    @JSetField(element = @Field(type = "int"))
     public abstract Set<Integer> primitiveSet();    // element type is int
 
     public void test() {
@@ -839,7 +930,7 @@ For example, this code would ensure all usernames were unique:
 
 ```java
 @JSimpleClass
-public class User implements JObject {
+public abstract class User implements JObject {
 
     @JField(indexed = true, unique = true)
     public abstract String getUsername();
