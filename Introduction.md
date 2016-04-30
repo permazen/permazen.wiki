@@ -187,7 +187,7 @@ public abstract class Person implements JObject {
 
     public abstract Set<Integer> wrapperSet();      // element type is java.lang.Integer
 
-    @JSetField(element = @Field(type = "int"))
+    @JSetField(element = @JField(type = "int"))
     public abstract Set<Integer> primitiveSet();    // element type is int
 
     public void test() {
