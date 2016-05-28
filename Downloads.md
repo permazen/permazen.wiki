@@ -1,10 +1,10 @@
-JSimpleDB is availble via Maven Central:
+JSimpleDB is availble from [Maven Central](http://search.maven.org/#search|ga|1|g%3Aorg.jsimpledb):
 
 ```xml
     <dependency> 
         <groupId>org.jsimpledb</groupId> 
         <artifactId>jsimpledb</artifactId> 
-        <version>1.3.5</version>
+        <version>2.0.1</version>
     </dependency>
 ```
 
@@ -14,14 +14,6 @@ or from the [Ivy RoundUp](https://github.com/archiecobbs/ivyroundup/) ivy reposi
 <dependency org="org.jsimpledb" name="jsimpledb"/>
 ```
 
-There is also a traditional distribution ZIP file that contains executable JARs for the command line interface (CLI) and graphical user interface (GUI), as well as a demonstration database you can play with. The distribution ZIP file, as well as the Maven artifacts mentioned above, are available here:
-
-  * [jsimpledb-1.3.5.zip](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-1.3.5.zip) - Distribution ZIP file (includes everything below plus demo database)
-  * [jsimpledb-1.3.5.jar](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-1.3.5.jar) - Main JAR file
-  * [jsimpledb-cli-1.3.5.jar](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-cli-1.3.5.jar) - CLI classes
-  * [jsimpledb-gui-1.3.5.jar](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-gui-1.3.5.jar) - GUI classes
-  * [jsimpledb-spring-1.3.5.jar](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-spring-1.3.5.jar) - Spring Framework support classes
-  * [jsimpledb-javadoc-1.3.5.jar](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-javadoc-1.3.5.jar) - API Javadocs
-  * [jsimpledb-sources-1.3.5.jar](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-sources-1.3.5.jar) - Library source files
+There is a [demo distribution ZIP file](http://search.maven.org/#search|ga|1|jsimpledb-demo) that lets you play with the JSimpleDB command line and GUI, using a simple database of the solar system.
 
 Changes are noted [here](https://github.com/archiecobbs/jsimpledb/blob/master/CHANGES.txt).
