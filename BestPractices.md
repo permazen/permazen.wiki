@@ -331,3 +331,51 @@ The `NavigableSetPager` utility class is useful for paging through a `NavigableS
 
 In particular, use it when implementing a paging table view with *Previous* and *Next* buttons.
 
+#### Schema Maintenance
+
+JSimpleDB records information about each schema in use in a special meta-data area of the key/value database. As the current schema changes over time, obsolete schema meta-data can be "garbage collected". There is a CLI command for doing this, or you can do it programmatically.
+
+For example, in simple setups (e.g., only a single node and therefore no rolling upgrades), you can keep the schema up to date programmatically. The example below does two things: (a) upgrade all objects to the current schema version, then (b) discards meta-data regarding any obsolete schema versions. Note that `deleteSchemaVersion()` will fail if any objects having that version still exist, so in the code below (a) must occur prior to (b). Alternatively, you could perform step (b) without upgrading everything in step (a) if you only delete schema versions having no remaining objects; this additional condition is shown in the commented out line.
+
+```java
+import java.util.ArrayList;
+
+import javax.annotation.PostConstruct;
+
+import org.jsimpledb.JObject;
+import org.jsimpledb.JTransaction;
+import org.jsimpledb.core.Transaction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Bean that automatically upgrades all database objects to the current
+ * schema version and discards meta-data regarding obsolete schema versions.
+ */
+public class SchemaScrubber {
+
+    private final Logger log = LoggerFactory.getLogger(this.getClass());
+
+    @PostConstruct
+    @Transactional
+    public void start() {
+
+        // Upgrade all database objects to the current schema version
+        final JTransaction jtx = JTransaction.getCurrent();
+        jtx.getAll(JObject.class).forEach(JObject::upgrade);
+
+        // Delete any obsolete schema version meta-data
+        final Transaction tx = jtx.getTransaction();
+        final int currentVersion = tx.getSchema().getVersionNumber();
+        this.log.info("scrubbing obsolete schema versions; current version is " + currentVersion);
+        new ArrayList<Integer>(tx.getSchemas().getVersions().keySet()).stream()
+          .filter(v -> v != currentVersion)
+          // .filter(v -> !tx.queryVersion().containsKey(v))
+          .forEach(v -> {
+              this.log.info("deleting meta-data for obsolete schema version " + v);
+              tx.deleteSchemaVersion(v);
+          });
+    }
+}
+```
