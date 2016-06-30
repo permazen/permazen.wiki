@@ -4,7 +4,15 @@ JSimpleDB is availble from [Maven Central](http://search.maven.org/#search|ga|1|
     <dependency> 
         <groupId>org.jsimpledb</groupId> 
         <artifactId>jsimpledb</artifactId> 
-        <version>2.1.0</version>
+    </dependency>
+```
+
+You should also add the key/value store module(s) for whatever key/value store(s) you want to use, e.g.:
+
+```xml
+    <dependency>
+        <groupId>org.jsimpledb</groupId>
+        <artifactId>jsimpledb-kv-mysql</artifactId>
     </dependency>
 ```
 
