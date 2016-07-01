@@ -197,11 +197,70 @@ At the core layer, two enum types are considered equivalent if and only
 if they have the same (ordered) identifier list. This means you can move
 an `Enum` model class to a different package without requiring a schema
 change. However, if you add or change an `Enum` value, that forces a
-schema change. You can then supply an `@OnVersionChange` method to map
-between the old and new values.
+schema change.
 
-Unlike with JPA, it's not possible to read an `Enum` value that doesn't exist
-from the database.
+Because the field's type has effectively changed, this means a
+different name or storage ID must be used by the field.  In addition,
+the old field's values, which are instances of the old `Enum` type,
+cannot be represented as such in the new code, which only
+defines the new, incompatible `Enum` type.
+
+To handle this situation, change the field name and supply an
+`@OnVersionChange` method to map between the old and new field values.
+JSimpleDB will supply the old `Enum` field values as `EnumValue`
+objects, which are just an `int`, `String` pair.
+
+Here's an example showing an original model class:
+
+[source,java]
+----
+// Schema version #1
+@JSimpleClass
+public abstract class Vehicle {
+  public enum Color {
+    RED,
+    LIGHT_GREEN,
+    DARK_GREEN,
+    BLUE
+  }
+
+  public abstract Color getColor();
+  public abstract void setColor(Color color);
+}
+----
+
+and a new model class with the renamed field and schema "fixup":
+
+[source,java]
+----
+// Schema version #2
+@JSimpleClass
+public abstract class Vehicle {
+  public enum Color {
+    RED,
+    GREEN,   // was LIGHT_GREEN or DARK_GREEN
+    BLUE
+  }
+
+  @JField(name = "color2")
+  public abstract Color getColor();
+  public abstract void setColor(Color color);
+
+  // Semantic update for version 1 -> 2
+  @OnVersionChange(oldVersion = 1, newVersion = 2)
+  private void update(Map<String, Object> prev) {
+    EnumValue colorName
+      = ((EnumValue)prev.get("color")).getName();
+    if (colorName.endsWith("_GREEN"))
+      colorName = "GREEN";
+    this.setColor(Color.valueOf(colorName));
+  }
+}
+----
+
+Unlike with JPA, because JSimpleDB takes care to not mix incompatible types,
+it's not possible to read an `Enum` value that doesn't exist
+from the database, even after schema changes.
 
 [[what-collection-types-are-supported]]
 What collection types are supported?
