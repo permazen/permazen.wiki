@@ -266,7 +266,7 @@ public abstract class AccountCharge {
 
 JSimpleDB supports a lock-free `Counter` data type. This means that multiple transactions can adjust the counter value without creating conflicts.
 
-Aside from the obvious use case of counting things, `Counter` fields are also useful when combined with *key watches* as a way to implement automated notifications.
+Aside from the obvious use case of counting things, `Counter` fields are also useful when combined with *key watches* as a way to implement automated notifications, especially across a distributed database.
 
 Key watches are an optional feature supported at the key/value layer. Creating a key watch generates a `Future` that fires when the value associated with the specified key is changed by some committed transaction. If you watch the key associated with a `Counter` field, you can then increment the `Counter` field to trigger a notification to all listeners watching the key.
 
