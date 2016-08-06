@@ -2,7 +2,7 @@ This documents some "best practices" and useful tricks when using JSimpleDB.
 
 ## Adding `toString()` Methods
 
-It's handy for debugging to give your model objects a `toString()` method that displays the contents of all fields. In release 2.1.4 and later, you can use `ObjDumper` for this:
+It's handy for debugging to give your model objects a `toString()` method that displays the contents of all fields. In release 2.1.5 and later, you can use `ObjDumper` for this:
 
 ```java
 import org.jsimpledb.core.util.ObjDumper;
