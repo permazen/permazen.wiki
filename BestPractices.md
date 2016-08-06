@@ -1,5 +1,36 @@
 This documents some "best practices" and useful tricks when using JSimpleDB.
 
+## Adding `toString()` Methods
+
+It's handy for debugging to give your model objects a `toString()` method that displays the contents of all fields. In release 2.1.4 and later, you can use `ObjDumper` for this:
+
+```java
+import org.jsimpledb.core.util.ObjDumper;
+
+@JSimpleClass
+public abstract class User implements JObject {
+
+    ...
+
+    @Override
+    public String toString() {
+        return ObjDumper.toString(this.getTransaction().getTransaction(), this.getObjId(), 16);
+    }
+}
+```
+
+The resulting output will look something like this:
+
+```
+object fc07c00f776f6567 type User#2235 version 5
+    username = "acobbs"
+   createdOn = 2016-07-21T21:21:09.406Z
+      status = ACTIVE
+    ...etc...
+```
+
+Of course, the field content is only available if the object's associated transaction is still valid. If this is not the case, only the first line above is shown.
+
 ## Static Methods for Queries
 
 Instead of having a DAO (data access objects) layer, just put your query methods directly into your data model classes.
