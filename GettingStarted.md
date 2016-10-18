@@ -7,9 +7,9 @@ To see a simple JSimpleDB database in action, download the JSimpleDB distributio
 
 The distribution ZIP file includes a simple example database containing objects in the solar system. The JSimpleDB command line interface (CLI) and automatic graphical user interface (GUI) tools will auto-detect the presence of the demonstration database in the current directory on startup when no other configuration is specified.
 
-The `demo-classes/` subdirectory contains the Java model classes used to create the example database. The database and GUI are entirely configured from the handful of annotations on these classes. Note that you are free to put these annotations anywhere in the type hierarchy (see for example <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?src-html/org/jsimpledb/demo/Body.html'><code>Body.java</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?src-html/org/jsimpledb/demo/AbstractBody.html'><code>AbstractBody.java</code></a>).
+The `demo-classes/` subdirectory contains the Java model classes used to create the example database. The database and GUI are entirely configured from the handful of annotations on these classes. Note that you are free to put these annotations anywhere in the type hierarchy (see for example <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?src-html/org/jsimpledb/demo/Body.html'><code>Body.java</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?src-html/org/jsimpledb/demo/AbstractBody.html'><code>AbstractBody.java</code></a>).
 
-The underlying key/value store for the demo database is an <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a> instance. `XMLKVDatabase` is a "toy" key/value store implementation that uses a simple flat XML file format for persisting the key/value pairs. That file is `demo-database.xml` and is included in the distribution.
+The underlying key/value store for the demo database is an <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a> instance. `XMLKVDatabase` is a "toy" key/value store implementation that uses a simple flat XML file format for persisting the key/value pairs. That file is `demo-database.xml` and is included in the distribution.
 
 The database was originally loaded using the `load` command in the CLI, which reads files in "object XML" format (in this case, the file was `demo-objs.xml`, also included).
 
@@ -49,7 +49,7 @@ If you are using Spring you can do this all in XML using JSimpleDB's `<jsimpledb
 
 JSimpleDB also provides a Spring `TransactionManager` so you can do all the normal Spring things like `@Transactional`, transaction synchronizations, etc.
 
-Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a>:
+Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a>:
 
 ```xml
 <beans xmlns="http://www.springframework.org/schema/beans"
@@ -81,7 +81,7 @@ Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/
 </beans>
 ```
 
-The [JSimpleDBFactory](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JSimpleDBFactory.html)
+The [JSimpleDBFactory](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JSimpleDBFactory.html)
 class provides a way to configure JSimpleDB in regular Java:
 
 ```java
@@ -288,7 +288,7 @@ Person (id fcc57229bf773c29)
     Sally
 ```
 
-To use [RocksDB](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
+To use [RocksDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
 
 ```java
     final RocksDBAtomicKVStore kvstore = new RocksDBAtomicKVStore();

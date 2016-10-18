@@ -16,9 +16,9 @@ The paper [JSimpleDB: Language-Driven Persistence for Java](https://cdn.rawgit.c
 
 JSimpleDB is a _Java Persistence Layer_. It provides a Java-centric view of a transactional key/value database.
 
-JSimpleDB includes adapters for existing databases, such as [RocksDB](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html), [LevelDB](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB Java Edition](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html).
+JSimpleDB includes adapters for existing databases, such as [RocksDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html), [LevelDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB Java Edition](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/sql/package-summary.html).
 
-JSimpleDB also includes [RaftKVDatabase](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html), which is a distributed key/value database based on the Raft consensus algorithm useful in its own right, as well as [in-memory](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html), [read optimized](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html) and [XML flat file](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
+JSimpleDB also includes [RaftKVDatabase](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html), which is a distributed key/value database based on the Raft consensus algorithm useful in its own right, as well as [in-memory](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html), [read optimized](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html) and [XML flat file](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
 
 ### "Normal" Java vs. "Persistence" Java
 
@@ -29,7 +29,7 @@ For example, JSimpleDB does not have or need a "query language". All data access
 Your "database schema" is defined by your Java classes and their fields. These implicitly define your one-to-one, many-to-one, and many-to-many relationships. JSimpleDB provides tightly controlled and well-defined schema versioning support so that you can safely refactor your code freely.
 
 JSimpleDB also avoids design choices that would limit _scalability_. Some JSimpleDB design choices that support scalability are:
-  * JSimpleDB runs on top of any database that can [look like](http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVDatabase.html) a transactional key/value store
+  * JSimpleDB runs on top of any database that can [look like](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html) a transactional key/value store
   * JSimpleDB avoids the use of "bottleneck" keys (e.g., auto-increment counters) that can cause high contention between transactions
   * JSimpleDB provides support not only for indexing fields, but also tools to support building your own custom indexes, so that virtually anything you frequently query can be indexed
   * JSimpleDB provides explicit support for rolling, no-downtime software updates that involve running different versions of your code (with different schemas) on different nodes at the same time
@@ -39,7 +39,7 @@ Most importantly, JSimpleDB does all of this while remaining **completely type s
 
 ## Quick Example
 
-JSimpleDB itself is configured using just <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/package-summary.html'>a few Java annotations</a>. For example:
+JSimpleDB itself is configured using just <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/package-summary.html'>a few Java annotations</a>. For example:
 ```java
 @JSimpleClass
 public abstract class Person implements JObject {
@@ -62,9 +62,9 @@ Of note:
  * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
 * The model class is `abstract`
  * JSimpleDB will generate a concrete subclass that overrides the declared bean property methods at runtime
-* `Person` is declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
+* `Person` is declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
  * This makes life easier, but there is no requirement that the model class extend or implement anything
- * JSimpleDB ensures generated subclasses always implement <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
+ * JSimpleDB ensures generated subclasses always implement <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
 
 ## More Examples
 
@@ -203,7 +203,7 @@ Simple fields with **array type** up to 255 dimensions are also supported. Array
 
 Simple fields also include the **reference** fields, which are fields that refer to other database objects.
 
-You can define your own simple types by providing a class annotated with <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html'><code>FieldType</code></a> interface.
+You can define your own simple types by providing a class annotated with <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/FieldType.html'><code>FieldType</code></a> interface.
 
 #### Complex Fields
 
@@ -231,13 +231,13 @@ public abstract class Person implements JObject {
 
 #### Counter Fields
 
-<a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/CounterField.html'><code>Counter</code></a> fields are a special type optimized for lock-free addition/subtraction, allowing a high degree of concurrency. Counter fields contain a 64-bit counter value.
+<a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/CounterField.html'><code>Counter</code></a> fields are a special type optimized for lock-free addition/subtraction, allowing a high degree of concurrency. Counter fields contain a 64-bit counter value.
 
 ## Accessing Database Objects
 
 Once you have defined your classes, programming with JSimpleDB is all normal Java programming. There is no "query language".
 
-A <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> represents a JSimpleDB transaction. The `JTransaction` associated with the current thread is available from the static method `JTransaction.getCurrent()`.
+A <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> represents a JSimpleDB transaction. The `JTransaction` associated with the current thread is available from the static method `JTransaction.getCurrent()`.
 
 All state associated with JSimpleDB objects lives in the `JTransaction`; the model objects themselves are stateless. When you access a field of a model object, you are implicitly accessing that field's value in the `JTransaction` that is associated with object. Each transaction manages its own pool of representative objects.
 
@@ -263,7 +263,7 @@ The parameter to `JTransaction.getAll()` can be any Java type, including interfa
     }
 ```
 
-All objects have an internal 64-bit object ID which is represented by the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if, for example, you want to get the representative object from a new or different transaction:
+All objects have an internal 64-bit object ID which is represented by the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if, for example, you want to get the representative object from a new or different transaction:
 
 ```java
     public static Person find(ObjId id) {
@@ -275,7 +275,7 @@ The `getJObject()` method simply returns a `Person` object with the specified ob
 
 ### Object Lifecycle
 
-To create a `Person`, invoke `create()` on a <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
+To create a `Person`, invoke `create()` on a <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
 
 ```java
     // Create a Person
@@ -290,7 +290,7 @@ To delete a `Person`:
 person.delete();
 ```
 
-The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `JObject`, but life is a easier if they are.
+The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `JObject`, but life is a easier if they are.
 
 ### Delete Action and Delete Cascade
 
@@ -302,7 +302,7 @@ However, all persistence layers that support references between "objects" must d
 
 First we consider the situation where an object is deleted, but that object still has one or more other objects referencing it. In SQL we have `ON DELETE ...` for this situation.
 
-In JSimpleDB, every reference field is configured with a <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when a still referred-to object is deleted. There are four choices:
+In JSimpleDB, every reference field is configured with a <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when a still referred-to object is deleted. There are four choices:
 
   * `EXCEPTION` - Disallow deletion of such an object; instead, throw `ReferencedObjectException`. This is the default value.
   * `UNREFERENCE` - Set all references to the object to null (in the case of simple reference fields) or remove the corresponding entry (in the case of sets, lists, and maps).
@@ -319,7 +319,7 @@ To be be guaranteed to never see any `DeletedObjectException`s, you can do the f
 
 JSimpleDB also allows object deletion to cascade to other objects referenced by the deleted object. If so configured, these other objects will also be deleted, and the cascade will proceed recursively if needed (cycles in the graph of references are handled correctly).
 
-See <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html'><code>@JField</code></a> for details on configuring the delete behavior for reference fields.
+See <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html'><code>@JField</code></a> for details on configuring the delete behavior for reference fields.
 
 ### Indexes
 
@@ -355,7 +355,7 @@ Of course this is the perfect situation for an **index** on the `age` field. Her
 
 Now it's obvious by inspection that this query will run efficiently.
 
-An index on a single field is basically just a mapping from each field value to the set of all objects having that value in the field. JSimpleDB simple indexes implement the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/index/Index.html'><code>Index</code></a> interface. This allows viewing the index as either a map from value to the set of objects with that value in the field:
+An index on a single field is basically just a mapping from each field value to the set of all objects having that value in the field. JSimpleDB simple indexes implement the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/index/Index.html'><code>Index</code></a> interface. This allows viewing the index as either a map from value to the set of objects with that value in the field:
 
 ```java
     public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
@@ -392,7 +392,7 @@ Or, suppose your schema has evolved over time and the old superclass `Mammal` wh
     }
 ```
 
-Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` introspection methods.
+Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` introspection methods.
 
 <b>In all cases, JSimpleDB guarantees type safety</b>, even in the face of arbitrary refactoring of your code over time.
 
@@ -457,7 +457,7 @@ public abstract class Student implements JObject {
 }
 ```
 
-In JSimpleDB, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html'><code>@JField</code></a> annotations are actually unnecessary except for `testScores.value`.
+In JSimpleDB, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html'><code>@JField</code></a> annotations are actually unnecessary except for `testScores.value`.
 
 Indexes are a perfect way to provide Java access to both sides of a one-to-many, many-to-one, or many-to-many relationship without there having to actually be any redundant information: you just query the index for the "inverse" side of the relationship:
 
@@ -507,7 +507,7 @@ public abstract class Person implements JObject {
 }
 ```
 
-A composite index on two fields is returned as an <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/index/Index2.html'><code>Index2</code></a>, a composite index on three fields is returned as an <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/index/Index2.html'><code>Index3</code></a>, etc.
+A composite index on two fields is returned as an <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/index/Index2.html'><code>Index2</code></a>, a composite index on three fields is returned as an <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/index/Index2.html'><code>Index3</code></a>, etc.
 
 Any higher-order index can be viewed as a lower-ordered index on any prefix of its indexed fields, e.g.:
 
@@ -583,7 +583,7 @@ Then we just do the "join" via set intersection:
     }
 ```
 
-Reasoning about sets and operations like intersection, union, and difference is straightforward. The <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/util/NavigableSets.html'><code>NavigableSets</code></a> utility class provides efficient methods for set intersection, union, and difference. The sets must have comparable elements and a consistent sort order for those elements (this property is what allows the intersection operation to be efficient). JSimpleDB provides this consistent ordering for you in all of its returned sets.
+Reasoning about sets and operations like intersection, union, and difference is straightforward. The <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/util/NavigableSets.html'><code>NavigableSets</code></a> utility class provides efficient methods for set intersection, union, and difference. The sets must have comparable elements and a consistent sort order for those elements (this property is what allows the intersection operation to be efficient). JSimpleDB provides this consistent ordering for you in all of its returned sets.
 
 ### Reference Inversion
 
@@ -625,7 +625,7 @@ JSimpleDB transactions can be thought of as containers for the state of objects.
 
 In the case of JPA, some state may be available after a transaction (detached objects), but exactly which state is often difficult to control or determine.
 
-To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", JSimpleDB provides <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/SnapshotJTransaction.html'>snapshot transactions</a>. Snapshot transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
+To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", JSimpleDB provides <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/SnapshotJTransaction.html'>snapshot transactions</a>. Snapshot transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
 
 Snapshot transactions are initially empty; you can copy objects between any two transactions (of either kind) using the `JObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a list of reference paths, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
 
@@ -689,7 +689,7 @@ In our present example, you would have to track down any code that either (a) al
 
 ### `@OnChange`
 
-With JSimpleDB, you can index virtually anything, based on any reachable information, using the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/OnChange.html'><code>@OnChange</code></a> annotation. The `@OnChange` annotation allows you to monitor arbitrarily distant changes by specifying the reference path to the change you want to monitor.
+With JSimpleDB, you can index virtually anything, based on any reachable information, using the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/OnChange.html'><code>@OnChange</code></a> annotation. The `@OnChange` annotation allows you to monitor arbitrarily distant changes by specifying the reference path to the change you want to monitor.
 
 To maintain an index in JSimpleDB:
   1. Detect relevant changes via `@OnChange`-annotated methods
@@ -770,7 +770,7 @@ To support such usage, JSimpleDB provides the `Counter` field type, which holds 
 
 ### Lifecycle Notifications
 
-JSimpleDB provides notifications whenever a database object is created or deleted via the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/OnCreate.html'><code>@OnCreate</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/OnDelete.html'><code>@OnDelete</code></a> annotations:
+JSimpleDB provides notifications whenever a database object is created or deleted via the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/OnCreate.html'><code>@OnCreate</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/OnDelete.html'><code>@OnDelete</code></a> annotations:
 
 ```java
 @OnCreate
@@ -804,7 +804,7 @@ JSimpleDB databases have an explicit notion of a **schema** as well as schema **
 
 A schema is defined as a set of object types, the fields in those object types, and any associated composite indexes. Each object type, field, and composite index is identified by its unique storage ID. Therefore, changes only to the names of things do not require a schema change.
 
-Internally, schemas are represented by <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
+Internally, schemas are represented by <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
 
 JSimpleDB allows the following changes between schema versions:
   * Adding and removing object types
@@ -835,7 +835,7 @@ Here is what happens when an object with version X is read by the application se
     * Newly added fields are initialized to their default values
     * All other fields stay the same
     * Any associated indexes are updated as necessary
-  1. Any <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with these parameters:
+  1. Any <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with these parameters:
     * The old schema version
     * The new schema version
     * Either a `Map<String, Object>` containing all of the old field values indexed by name, or a `Map<Integer, Object>` containing all of the old field values indexed by storage ID (depending on the method's declared parameters)
@@ -986,7 +986,7 @@ public abstract void setPriority(float priority);
 
 JSimpleDB includes support for use with the <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a>, including a <a href='http://docs.spring.io/spring/docs/current/javadoc-api/?org/springframework/transaction/PlatformTransactionManager.html'><code>PlatformTransactionManager</code></a> that integrates with Spring's <a href='http://docs.spring.io/spring/docs/current/javadoc-api/?org/springframework/transaction/annotation/Transactional.html'><code>@Transactional</code></a> annotation.
 
-See the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/spring/package-summary.html'>API Javadocs</a> for more info.
+See the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/spring/package-summary.html'>API Javadocs</a> for more info.
 
 ## Command Line Interface
 
@@ -1005,7 +1005,7 @@ The JSimpleDB CLI has these features:
  * Extended expression syntax with built-in functions such as `foreach()`, `concat()`, etc.
  * Include your own custom functions, defined by annotated classes on the classpath
 
-Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/demo/package-summary.html'>here</a>).
+Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/demo/package-summary.html'>here</a>).
 
 First, we count how many planets there are and then show them sorted by mass:
 ```
@@ -1030,7 +1030,7 @@ Name: Saturn     Mass: 568000005560064000000000000
 Name: Jupiter    Mass: 1897999959991329600000000000
 ```
 
-You can see the use of the built-in top-level functions `count()`, `all()`, `foreach()`, `concat()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
+You can see the use of the built-in top-level functions `count()`, `all()`, `foreach()`, `concat()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
 
 Now let's set a few variables for some planets we are interested in:
 
@@ -1085,7 +1085,7 @@ The GUI is entirely auto-generated from your Java model classes.
 
 JSimpleDB is implemented in two distinct layers: the upper "JSimpleDB" layer, which is the layer you normally work with, and the "core API" layer, which is independent of the Java language. Think of the JSimpleDB layer as the "object" layer and the core API layer as the "data" layer. This separation is critical for maintaining rigorous data integrity in the database itself, while also allowing complete flexibility at the Java level.
 
-This section gives an overview of the core API layer. Normally the core API can be ignored; instead, you should only ever need to think in Java. However, an understanding of the core API layer can elucidate how JSimpleDB works. See the <a href='http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/package-summary.html'>core API Javadoc</a> for implementation details.
+This section gives an overview of the core API layer. Normally the core API can be ignored; instead, you should only ever need to think in Java. However, an understanding of the core API layer can elucidate how JSimpleDB works. See the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/package-summary.html'>core API Javadoc</a> for implementation details.
 
 The core API layer has its own notion of schema, objects, data types, references, etc., which mostly models Java but has a few important differences. In particular, core API "objects" are really just "structures", and references and `enum` types are handled differently.
 
