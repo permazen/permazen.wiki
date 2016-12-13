@@ -73,7 +73,7 @@ Sometimes a source file is worth a thousand words, so...
 ```java
 public interface HasName {
 
-    @JField(indexed = true)
+    @JField(indexed = true)     // this field is indexed
     String getName();
     void setName(String name);
 
@@ -85,8 +85,15 @@ public interface HasName {
      * @return all objects of type {@code type} having that name
      */
     public static NavigableSet<T> findByName(String name, Class<T> type) {
-        final NavigableSet<T> objs = JTransaction.getCurrent().queryIndex(
-          type, "name", String.class).asMap().get(name);
+
+        // This is how you view an indexed field
+        final NavigableMap<String, NavigableSet<T>> idx = JTransaction.getCurrent()
+          .queryIndex(type, "name", String.class).asMap();
+
+        // Query the index for objects with the given name, if any
+        final NavigableSet<T> objs = idx.get(name);
+
+        // Return an empty set if none exist
         return objs != null ? objs : Collections.emptyNavigableSet();
     }
 }
