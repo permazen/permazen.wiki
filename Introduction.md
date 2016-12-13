@@ -136,7 +136,7 @@ public abstract class User implements HasName {
     public abstract void setUsername(String username);
 
     @NotNull
-    @JField(cascadeDelete = true)
+    @JField(onDelete = DeleteAction.DELETE)  // if account is deleted, delete me too
     public abstract Account getAccount();
     public abstract void setAccount(Account account);
 
