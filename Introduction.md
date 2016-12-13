@@ -181,7 +181,7 @@ public abstract class User implements HasName {
      * @param predicate matching predicate
      * @return some user matching {@code predicate}, or null if none match
      */
-    public User findUser(Predicate<? super User> predicate) {
+    public static User findUser(Predicate<? super User> predicate) {
         return JTransaction.getCurrent().getAll(User.class)
           .stream().filter(predicate).findAny().orElse(null);
     }
