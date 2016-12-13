@@ -84,10 +84,10 @@ public interface HasName {
      * @param type type to search for
      * @return all objects of type {@code type} having that name
      */
-    public static Set<T> findByName(String name, Class<T> type) {
-        final Set<T> objs = JTransaction.getCurrent().queryIndex(
+    public static NavigableSet<T> findByName(String name, Class<T> type) {
+        final NavigableSet<T> objs = JTransaction.getCurrent().queryIndex(
           type, "name", String.class).asMap().get(name);
-        return objs != null ? objs : Collections.emptySet();
+        return objs != null ? objs : Collections.emptyNavigableSet();
     }
 }
 
@@ -104,10 +104,10 @@ public abstract class Account implements HasName {
     /**
      * Get all users associated with this account.
      */
-    public Set<User> getUsers() {
-        final Set<User> users = this.getTransaction().queryIndex(
+    public NavigableSet<User> getUsers() {
+        final NavigableSet<User> users = this.getTransaction().queryIndex(
           User.class, "account", Account.class).asMap().get(this);
-        return users != null ? users : Collections.emptySet();
+        return users != null ? users : Collections.emptyNavigableSet();
     }
 
     /**
@@ -116,6 +116,13 @@ public abstract class Account implements HasName {
     public static double getTotalBalance() {
         return this.getTransaction().getAll().stream()
           .mapToDouble(Account::getBalance).sum().orElse(0);
+    }
+
+    /**
+     * Find account(s) by name.
+     */
+    public NavigableSet<Account> findByName(String accountName) {
+        return HasName.findByName(accountName, Account.class);
     }
 }
 
