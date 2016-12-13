@@ -80,11 +80,11 @@ public interface HasName {
     /**
      * Find all objects of the specified type having the specified name.
      *
-     * @param name name to search for
      * @param type type to search for
+     * @param name name to search for
      * @return all objects of type {@code type} having that name
      */
-    public static NavigableSet<T> findByName(String name, Class<T> type) {
+    public static <T extends HasName> NavigableSet<T> findByName(Class<T> type, String name) {
 
         // This is how you view an indexed field
         final NavigableMap<String, NavigableSet<T>> idx = JTransaction.getCurrent()
