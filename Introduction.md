@@ -129,7 +129,7 @@ public abstract class Account implements HasName {
      * Find account(s) by name.
      */
     public NavigableSet<Account> findByName(String accountName) {
-        return HasName.findByName(accountName, Account.class);
+        return HasName.findByName(Account.class, accountName);
     }
 }
 
@@ -143,7 +143,7 @@ public abstract class User implements HasName {
     public abstract void setUsername(String username);
 
     @NotNull
-    @JField(onDelete = DeleteAction.DELETE)  // if account is deleted, delete me too
+    @JField(onDelete = DeleteAction.DELETE)  // if account is deleted, delete users too
     public abstract Account getAccount();
     public abstract void setAccount(Account account);
 
@@ -176,7 +176,7 @@ public abstract class User implements HasName {
     }
 
     /**
-     * Find some user matching the specified predicate.
+     * Find some user matching the specified predicate (brute force search).
      *
      * @param predicate matching predicate
      * @return some user matching {@code predicate}, or null if none match
@@ -196,6 +196,7 @@ public abstract class User implements HasName {
     @Transactional
     public static User createUser(Account account, String username, String name) {
         final User user = JTransaction.getCurrent().create(User.class);
+        user.setAccount(account);
         user.setUsername(username);
         user.setName(name);
         return user;
@@ -211,13 +212,13 @@ JSimpleDB supports three kinds of fields: **simple** atomic fields, **complex** 
 
 A simple field is any field that can be considered as a single atomic value and encoded into binary form. This inclues primitive types and primitive wrapper types, `String`, other usual suspects such as `Date`, `UUID`, etc., and any `Enum` type.
 
-All simple fields have a well-defined sort order, which is also reflected in their binary encodings in the key/value store.
+All simple fields have a well-defined sort order, which is also reflected in their binary encodings in the key/value store (as unsigned `byte[]` arrays).
 
 Simple fields with **array type** up to 255 dimensions are also supported. Array types are read and written atomically by value. Array elements can have any simple type.
 
-Simple fields also include the **reference** fields, which are fields that refer to other database objects.
+Simple fields also include **reference** fields, which are fields that refer to other database model objects.
 
-You can define your own simple types by providing a class annotated with <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/FieldType.html'><code>FieldType</code></a> interface.
+You can also define your own simple type by providing a class annotated with <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/FieldType.html'><code>FieldType</code></a> interface.
 
 #### Complex Fields
 
@@ -253,13 +254,15 @@ Once you have defined your classes, programming with JSimpleDB is all normal Jav
 
 A <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> represents a JSimpleDB transaction. The `JTransaction` associated with the current thread is available from the static method `JTransaction.getCurrent()`.
 
-All state associated with JSimpleDB objects lives in the `JTransaction`; the model objects themselves are stateless. When you access a field of a model object, you are implicitly accessing that field's value in the `JTransaction` that is associated with object. Each transaction manages its own pool of representative objects.
+All state associated with JSimpleDB objects lives in the `JTransaction`; the model objects themselves are essentially stateless. When you access a field of a model object, you are implicitly pulling that field's value from the `JTransaction` associated with the object. Each transaction has its own pool of representative Java objects.
 
 If you try to access a `Person` object in a transaction after that `Person` has been deleted, you get a `DeletedObjectException`. You can check for this condition via `JObject.exists()`, and (if need be) recreate the object (with all fields reset) via `JObject.recreate()`.
 
 ### Finding Objects
 
-To get all persistent `Person`s:
+There are three ways to access objects when starting from nothing: you can get the set of all objects of some type, you can get a specific object, or you can query an index.
+
+To get all `Person`s:
 
 ```java
     // Get all people
@@ -316,18 +319,20 @@ However, all persistence layers that support references between "objects" must d
 
 First we consider the situation where an object is deleted, but that object still has one or more other objects referencing it. In SQL we have `ON DELETE ...` for this situation.
 
-In JSimpleDB, every reference field is configured with a <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when a still referred-to object is deleted. There are four choices:
+In JSimpleDB, every reference field is configured with a <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when the referred-to object is deleted. There are four choices:
 
   * `EXCEPTION` - Disallow deletion of such an object; instead, throw `ReferencedObjectException`. This is the default value.
-  * `UNREFERENCE` - Set all references to the object to null (in the case of simple reference fields) or remove the corresponding entry (in the case of sets, lists, and maps).
-  * `DELETE` - Delete all objects referring to the deleted object, repeating recursively as necessary. Cycles in the reference graph are handled correctly.
-  * `NOTHING` - Do nothing; subsequent attempts to dereference the deleted object will result in a `DeletedObjectException`.
+  * `UNREFERENCE` - Set the reference to null (in the case of simple reference fields) or remove the corresponding collection element (in the case of sets, lists, and maps).
+  * `DELETE` - Delete the referring object, repeating recursively as necessary. Cycles in the reference graph are handled correctly.
+  * `NOTHING` - Do nothing, leaving a dangling reference; attempts to dereference the deleted object will throw a `DeletedObjectException`.
 
 Note the subtle difference between SQL's `ON DELETE SET NULL` and `DeleteAction.UNREFERENCE`. For simple fields they work the same, but for collection fields, the reference is _removed_ from the collection rather than being set to null.
 
 To be be guaranteed to never see any `DeletedObjectException`s, you can do the following:
   1. Avoid configuring reference fields with `DeleteAction.NOTHING`
   1. Always check `exists()` before using Java model objects acquired directly by object ID
+
+The second requirement is inherent in the nature of persistence programming, because there is always the possibility of an object disappearing between transactions due to some other thread deleting it.
 
 #### Delete Cascade
 
@@ -349,9 +354,9 @@ Given the above `Person` class with no indexes configured, if you wanted to calc
     }
 ```
 
-Having to write that code is a _good_ thing: JSimpleDB is exposing the underlying performance reality and forcing the developer to confront the fact that the cost of calculating this function is an iteration over every `Person` in the database. With other persistence layers such as JPA, this cost would be hidden - the number of database rows visited is decided elsewhere and completely non-obvious from looking at Java code or SQL.
+Having to write that code is a _good_ thing: JSimpleDB is exposing the underlying performance reality and forcing the developer to confront the fact that the cost of calculating this function is an iteration over every `Person` in the database. With other persistence layers such as JPA, this cost would be hidden - the number of database rows visited is decided elsewhere and completely non-obvious from looking at Java code (or generated SQL).
 
-With a large database, such a whole database iteration could be impractically slow. At least with JSimpleDB it will be slow for an obvious reason, not mysteriously so. An explicit goal of JSimpleDB is that it not be possible to have queries be horribly slow unless you write them that way yourself!
+With a large database, such a whole database iteration could be impractically slow. At least with JSimpleDB, it will be slow for an obvious reason, not mysteriously so. An explicit goal of JSimpleDB is that it not be possible to have queries be horribly slow unless you write them that way yourself!
 
 Of course this is the perfect situation for an **index** on the `age` field. Here we create one by adding `indexed = true` to the `@JField` annotation:
 
@@ -369,7 +374,9 @@ Of course this is the perfect situation for an **index** on the `age` field. Her
 
 Now it's obvious by inspection that this query will run efficiently.
 
-An index on a single field is basically just a mapping from each field value to the set of all objects having that value in the field. JSimpleDB simple indexes implement the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/index/Index.html'><code>Index</code></a> interface. This allows viewing the index as either a map from value to the set of objects with that value in the field:
+A database index on a field is just a sorted, seekable mapping from field value to the set of all objects having that value in the field.
+
+JSimpleDB simple indexes implement the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/index/Index.html'><code>Index</code></a> interface, which allows viewing the index as either a map from value to the set of objects with that value in the field:
 
 ```java
     public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
@@ -387,7 +394,7 @@ An index on a single field is basically just a mapping from each field value to 
     }
 ```
 
-The `Person.class` and `Integer.class` parameters accomplish two goals: first, they provide compile-time type safety and allow JSimpleDB to verify the actual indexed types at runtime. Secondly, they allow you to narrow or widen the type to suit your needs.
+The `Person.class` and `Integer.class` parameters accomplish two goals: first, they provide compile-time type safety (JSimpleDB also verifies the types at runtime). Secondly, they allow you to narrow or widen the type to suit your needs.
 
 For example, if `HappyPerson extends Person` and you only want to find happy people of a certain age, you can do this:
 
@@ -402,7 +409,8 @@ Or, suppose your schema has evolved over time and the old superclass `Mammal` wh
 
 ```java
     public static NavigableMap<Integer, NavigableSet<JObject>> queryObjectAges() {
-        return JTransaction.getCurrent().queryIndex(JObject.class, "age", Integer.class).asMap();
+        return JTransaction.getCurrent().queryIndex(JObject.class,
+          "age", Integer.class).asMap();
     }
 ```
 
@@ -419,7 +427,9 @@ Since index maps are `NavigableMap`s, you can efficiently find the minimum or ma
     }
 ```
 
-Since we have a `NavigableSet<Person>`, you may be wondering what sort order applies to `Person`. JSimpleDB sorts database objects by their type (i.e., Java class), and then by their unique object ID (the object ID is available via `JObject.getObjId()`). Object IDs are opaque 64-bit values. Newly created objects get a randomly generated value which avoids distributed database contention that would otherwise occur with an auto-increment counter.
+Since we have a `NavigableSet<Person>`, you may be wondering what sort order applies to `Person`. JSimpleDB sorts database objects by their unique object ID (the object ID is available via `JObject.getObjId()`). Object IDs are opaque 64-bit values. Newly created objects get a randomly generated value which avoids distributed database contention that would otherwise occur with an auto-increment counter.
+
+Object ID's include an encoding of the object's type (i.e., Java model class) as a prefix. Therefore, objects of the same type sort together.
 
 #### Complex Field Indexes
 
