@@ -513,10 +513,8 @@ The key/value store must support data access via the
 http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVStore.html[KVStore] interface:
 
 * Efficiently get, put, and remove keys
-* Efficiently remove a contiguous range of keys
 * Efficiently find the next higher or lower key
-
-It must also support transactions; see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html[KVDatabase]
+* Support transaction; see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html[KVDatabase]
 for details.
 
 [[what-keyvalue-databases-are-supported]]
@@ -526,7 +524,7 @@ What key/value databases are supported?
 Currently the following key/value stores are supported:
 
 * Any http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL database]
-* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB]
+* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB] (no longer available)
 * http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
 * http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html[RocksDB] - uses the RocksDB JNI adapter
 * http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html[LevelDB] - uses the LevelDB Java API
@@ -538,7 +536,7 @@ Currently the following key/value stores are supported:
 
 Several other popular NoSQL databases are not compatible because of one or more of the following:
 
-* Keys are not sorted (instead, only hashed)
+* Keys are not sorted (only hashed)
 * Keys have limited length (e.g., at most 64 or 128 bits)
 
 [[why-does-jsimpledb-require-acid-semantics]]
@@ -558,9 +556,7 @@ addition, recently there has been a change in the traditional belief
 that you can't have both ACID compliance and scalability: Google's
 Spanner database and FoundationDB are
 http://highscalability.com/blog/2012/9/24/google-spanners-most-surprising-revelation-nosql-is-out-and.html[proving
-this assumption wrong] (see also
-http://blog.foundationdb.com/7-things-that-make-google-f1-and-the-foundationdb-sql-layer-so-strikingly-similar[this]
-and http://blog.foundationdb.com/databases-at-14.4mhz[this]).
+this assumption wrong].
 
 In any case, you are welcome to use any key/value store you want to; you just need to make sure you understand how it affects your program logic.
 In particular, JSimpleDB uses the key/value to store both primary object information and secondary (derived) index information.
@@ -620,11 +616,12 @@ JSimpleDB allow arbitrary code refactoring at the Java model layer, but
 if the generated core API schema changes in a structurally incompatible
 way, then a new schema version is required. Normally schema version
 numbers are auto-generated based on the generated core API schema, so
-this happens automatically (if you define schema version numbers manually,
-you'll need to specify a new schema version number).
+this happens automatically.
 
-If you try to use an incompatible schema without changing the schema version number,
-you'll get a `SchemaMismatchException` when trying to open a new transaction.
+If you want you can define schema version numbers manually, so in this case
+you'll need to specify a new schema version number, and if you try to use an
+incompatible schema without changing the schema version number, you'll get a
+`SchemaMismatchException` when trying to open a new transaction.
 
 [[how-does-jsimpledb-know-that-some-older-version-of-my-code-had-a-different-schema]]
 How does JSimpleDB know that some older version of my code had a different schema?
@@ -655,12 +652,12 @@ will be deleted.
 
 If that's good enough for you, you don't need to do anything else.
 
-For simple fields whose type has changed (e.g., from `int`` to `long`),
+For simple fields whose type has changed (e.g., from `int` to `long`),
 you can configure whether they are either reset to their default values
-(default) or automatically converted (see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]).
+(default) or automatically converted; see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()].
 
 However, JSimpleDB also gives you an opportunity to perform arbitrary schema
-change "fixups" if necessary, by invoking any `@OnVersionChange` methods
+change "fixup" logic if necessary, by invoking any `@OnVersionChange` methods
 on the object. All of the fields in the old version of the object
 (including fields that were removed) are made available to this method.
 
@@ -679,7 +676,7 @@ upgrade process is recommended:
 
 * Upgrade nodes to understand both the old and new schema versions, but disable newer functionality until all nodes are upgraded
 * Once all nodes are upgraded, start using using the new schema and associated new functionality
-* (Optional) Force upgrade all remaining database objects, e.g., use CLI command: `eval all().forEach(org.jsimpledb.JObject::upgrade)`
+* (Optional) Force upgrade all remaining database objects, e.g., use CLI command: `eval all().forEach(JObject::upgrade)`
 * (Optional) Garbage collect the old schema version from your database meta-data, e.g., use CLI command: `delete-schema-version 3`
 * (Optional) Remove support for the old schema version in your code
 
@@ -789,7 +786,7 @@ Is there a way to forcibly upgrade objects to the current schema version?
 Yes, `JObject.upgrade()` upgrades an object to the current schema version.
 
 From the CLI, you can upgrade every object by invoking
-`eval all().forEach(org.jsimpledb.JObject::upgrade)`.
+`eval all().forEach(JObject::upgrade)`.
 
 [[how-exactly-does-jsimpledb-prevent-me-from-reading-or-writing-a-field-incompatibly]]
 How exactly does JSimpleDB prevent me from reading or writing a field incompatibly?
@@ -806,7 +803,7 @@ schema version from the database.
 
 This operation will fail if any objects with that version still exist -
 you must upgrade (or delete) them first, e.g., using the CLI command
-`eval all().forEach(org.jsimpledb.JObject::upgrade)`.
+`eval all().forEach(JObject::upgrade)`.
 
 For simplicity, it is recommended to always upgrade objects after a
 schema change, so your `@OnVersionChange` methods only have to deal with
@@ -827,20 +824,20 @@ version four, you could say
 I changed my model classes and now new transactions are failing with SchemaMismatchException... now what do I do?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Simply declare a new schema version and add `@OnVersionChange` methods as
-necessary to handle any required schema change fixups. Or avoid this problem
-by configuring your schema version as `-1` to have a random version auto-generated
-for you based on hashing the schema.
+Avoid this problem by configuring your schema version as `-1` to have a
+random version auto-generated for you based on hashing the schema.
+
+Don't forget to add `@OnVersionChange` methods as necessary to handle
+any required schema change fixups.
 
 [[how-do-i-declare-a-new-schema-version]]
-How do I "declare a new schema version"?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+How do I manually specfify the schema version"?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The schema version number can be provided explicitly when you configure a
-JSimpleDB instance, or auto-generated based on hashing your schema.
-In the latter case, you don't have to do anything.
+JSimpleDB instance, or auto-generated based on hashing your schema (by
+setting the version to `-1`). In the latter case, you don't have to do anything.
 
-In addition, you need to give JSimpleDB permission to record a new
-schema version in the database (this is just an extra safety check). The
-`allowNewSchema` boolean parameter is supplied each time you create a
-new JSimpleDB transaction.
+However, you need to give JSimpleDB permission to record a new schema version
+in the database (this is just an extra safety check). The `allowNewSchema` boolean
+parameter is supplied each time you create a new JSimpleDB transaction.
