@@ -42,7 +42,7 @@ JSimpleDB is has these layers (from top to bottom):
 
 At the bottom layer is a simple `byte[]` array *key/value* database.
 Transactions are supported at this layer and several implementations are included;
-see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/package-summary.html[org.jsimpledb.kv]
+see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/package-summary.html[org.jsimpledb.kv]
 and sub-packages.
 
 On top of that sits the *core API* layer, which provides a rigourous
@@ -51,7 +51,7 @@ simple fields of any atomic Java type, as well as list, set, and
 map complex fields, tightly controlled schema versioning, simple
 and composite indexes, and lifecycle and change notifications.  It
 is not Java-specific or explicitly object-oriented. The core API
-is provided via the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/Database.html[Database] class.
+is provided via the http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/Database.html[Database] class.
 
 The *Java model* or *JSimpleDB* layer is a Java-centric, type safe, object-oriented persistence layer for
 Java applications. It sits on top of the core API layer
@@ -60,7 +60,7 @@ All data access is through user-supplied Java model classes.
 Database types and fields, as well as listener methods,
 are all inferred from a simple set of Java annotations.
 This layer also provides automatic incremental JSR 303 validation.
-The http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JSimpleDB.html[JSimpleDB]
+The http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JSimpleDB.html[JSimpleDB]
 class represents an instance of the top layer.
 
 This top layer is what Java programmers normally deal with. It's
@@ -88,7 +88,7 @@ declared by a Java interface, and then query the index for objects having
 any type that implements the interface.
 
 All core API fields have a strictly well-defined type, sort ordering,
-and serialized encoding as `byte[]` values (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html[FieldType]).
+and serialized encoding as `byte[]` values (see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/FieldType.html[FieldType]).
 Along with "atomic" field types, the core API includes support for a few special
 field types, including reference types (i.e., "pointers"), identifier
 list "enum" types, lock-free counter types. The core API also supports
@@ -133,7 +133,7 @@ API layer.
 
 The JSimpleDB layer also does any necessary translation of core API
 values. For example, in the core API layer a "reference" is described by
-a 64-bit object identifier (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/ObjId.html[ObjId]),
+a 64-bit object identifier (see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/ObjId.html[ObjId]),
 whereas in the JSimpleDB layer a reference is a Java model object.
 
 [[why-is-the-core-api-layer-jsimpledb-layer-split-important]]
@@ -178,18 +178,18 @@ JSimpleDB supports the following simple types out of the box:
 Can I create my own simple types?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Yes, by writing a class that subclasses http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/FieldType.html[FieldType], annotating it with `@JFieldType`, and putting in on the classpath.
+Yes, by writing a class that subclasses http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/FieldType.html[FieldType], annotating it with `@JFieldType`, and putting in on the classpath.
 
 An easy way to create a custom type for any type that can be encoded as
 a `String` is to pass an appropriate `Converter<T, String>` to a new
-instance of http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/StringEncodedType.html[StringEncodedType]. Database equality and sort order then derives from
+instance of http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/StringEncodedType.html[StringEncodedType]. Database equality and sort order then derives from
 the string representation.
 
 [[how-are-enum-values-stored]]
 How are `Enum` values stored?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In the core API layer, `Enum` values are represented by http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/core/EnumValue.html[EnumValue]
+In the core API layer, `Enum` values are represented by http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/EnumValue.html[EnumValue]
 objects which serialize (usually) into a single byte. In the JSimpleDB layer, they are represented by instances of
 the appropriate `Enum` Java model class.
 
@@ -206,7 +206,7 @@ the old `Enum` value to the new `Enum` type if its identifier still exists.
 
 This is part of a more general mechanism for automatic conversion of
 field values when a field's type changes during a schema upgrade; see
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]
+http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]
 for details. In short, your options are: reset the field or try to
 automatically convert it.
 
@@ -475,7 +475,7 @@ JSimpleDB lets you think in more natural terms of sets, specifically
 etc.
 
 JSimpleDB also provides efficient union, intersection, and difference
-implementations (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/util/NavigableSets.html[NavigableSets]).
+implementations (see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/util/NavigableSets.html[NavigableSets]).
 These operations provide the functionality of database joins.
 
 
@@ -510,12 +510,12 @@ What requirements must the key/value store satisfy?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The key/value store must support data access via the
-http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVStore.html[KVStore] interface:
+http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVStore.html[KVStore] interface:
 ** Efficiently get, put, and remove keys
 ** Efficiently remove a contiguous range of keys
 ** Efficiently find the next higher or lower key
 
-It must also support transactions; see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVDatabase.html[KVDatabase]
+It must also support transactions; see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html[KVDatabase]
 for details.
 
 [[what-keyvalue-databases-are-supported]]
@@ -524,16 +524,16 @@ What key/value databases are supported?
 
 Currently the following key/value stores are supported:
 
-* Any http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL database]
-* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB]
-* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
-* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html[RocksDB] - uses the RocksDB JNI adapter
-* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html[LevelDB] - uses the LevelDB Java API
-* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html[Array] - optimized for reads and memory efficiency
-* http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html[Raft Distributed Database] - fully consistent clustered database
+* Any http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL database]
+* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB]
+* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
+* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html[RocksDB] - uses the RocksDB JNI adapter
+* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html[LevelDB] - uses the LevelDB Java API
+* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html[Array] - optimized for reads and memory efficiency
+* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html[Raft Distributed Database] - fully consistent clustered database
 * For testing, prototyping, and/or non durable usage:
-** http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html[In-memory database]
-** http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html[XML flat file database]
+** http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html[In-memory database]
+** http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html[XML flat file database]
 
 Several other popular NoSQL databases are not compatible because of one or more of the following:
 
@@ -587,10 +587,10 @@ object ID's can be concatenated. Integral values are stored using an encoding th
 Configuration
 ~~~~~~~~~~~~~
 
-Use the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JSimpleDBFactory.html[JSimpleDBFactory]
+Use the http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JSimpleDBFactory.html[JSimpleDBFactory]
 class to configure your Java model classes and your underlying key/value database, and you're good to go.
 
-See the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/spring/package-summary.html[Spring package]
+See the http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/spring/package-summary.html[Spring package]
 for an example of configuring JSimpleDB in a Spring application.
 
 [[schemas-and-versioning]]
@@ -656,7 +656,7 @@ If that's good enough for you, you don't need to do anything else.
 
 For simple fields whose type has changed (e.g., from `int`` to `long`),
 you can configure whether they are either reset to their default values
-(default) or automatically converted (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]).
+(default) or automatically converted (see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]).
 
 However, JSimpleDB also gives you an opportunity to perform arbitrary schema
 change "fixups" if necessary, by invoking any `@OnVersionChange` methods
@@ -737,7 +737,7 @@ is required because indexes can index objects from any schema version.
 
 Under your control, JSimpleDB can optionally perform some automatic
 conversions (e.g., from `float` to `String`, `Enum` values with the same
-identifier, etc.) for you. See http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]).
+identifier, etc.) for you. See http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]).
 
 If you need more control, you can do arbitrary conversions in an `@OnVersionChange` method.
 
