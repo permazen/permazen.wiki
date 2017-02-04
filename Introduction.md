@@ -667,7 +667,7 @@ In other words, storage IDs provide a level of indirection between your Java cod
 
 Unless you specify them explicitly, JSimpleDB will auto-generate storage ID's for you by hashing the name of the class, field, or composite index. So you normally do not need to bother with storage ID's.
 
-For classes and fields, the JSimpleDB name defaults to the class's simple name or the field's Java bean property name. Therefore, by default, changing a class or getter method name will result in a schema change. To avoid unnecessary schema changes after simple name changes, you can explicitly set the name or the storage ID to its previous value in the corresponding annotation.
+For classes and fields, the JSimpleDB name defaults to the class's simple name or the field's Java bean property name. Therefore, by default, changing a class or getter method name will result in a schema change.
 
 The way that storage ID's are encoded requires fewer bytes for smaller values. Values up to 250 only require one byte; values up to 506 only require two bytes, values up to 65,786 only require three bytes, etc. The default auto-generation of storage ID's results in values that encode in three bytes, i.e., in the range 507-65786. To save a few bytes, you can assign storage ID's explicitly if you want to:
 
@@ -830,19 +830,13 @@ A schema is defined as a set of object types, the fields in those object types, 
 
 Internally, schemas are represented by <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
 
-JSimpleDB allows the following changes between schema versions:
-  * Adding and removing object types
-  * Adding and removing fields
-  * Adding or removing indexing from a field
-  * Adding and removing composite indexes
+JSimpleDB allows arbitrary changes between schema versions, with one exception: a field cannot change types between two schema versions and also be indexed in both of those schema versions.
 
-The thing you can't do is re-use a storage ID in a different way. For example, if storage ID `72` is used to identify a `String` field in schema version X, then any other schema version Y that uses storage ID `72` must also use it to identify a `String` field.
-
-JSimpleDB does allow a field storage ID to be reused in different object types. This facilitates moving fields around in the Java type hierarchy. For example, if a schema change refactors the `Vehicle` class, replacing it with `Car` and `Truck` classes, then an existing `licensePlate` field could be copied into both `Car` and `Truck` without change -- or simply put into a common `Vehicle` abstract superclass. Then, for example, an index on the `licensePlate` field would contain both `Car`s and `Truck`s.
+JSimpleDB allows field storage ID's to be reused in different object types. This facilitates moving fields around in the Java type hierarchy. For example, if a schema change refactors the `Vehicle` class, replacing it with `Car` and `Truck` classes, then an existing `licensePlate` field could be copied into both `Car` and `Truck` without change -- or simply put into a common `Vehicle` abstract superclass. Then, for example, an index on the `licensePlate` field would contain both `Car`s and `Truck`s.
 
 ### Schema Verification
 
-Within each JSimpleDB database is recorded the version and associated `SchemaModel` of every schema that has ever been used to write new objects into that database in the past. When a JSimpleDB database is initialized, a schema is generated from your annotated classes, but you must specify the version number of that schema, and the first thing that occurs in each new transaction is a (quick) verification that the provided schema matches the schema with that version number recorded in the database.
+Within each JSimpleDB database is recorded the version and associated `SchemaModel` of every schema version used by any object in the database. When a JSimpleDB database is initialized, a schema and schema vesion number is generated from your annotated classes, and the first thing that occurs in each new transaction is a (quick) verification that the generated schema matches what's recorded under that version number in the database.
 
 If there is a mismatch, an `InvalidSchemaException` exception is thrown. If the database has no record of that schema version, and you have configured JSimpleDB to allow recording new schemas, it will write the new schema into the database and proceed normally. If JSimpleDB is configured to not allow recording new schemas, an exception is thrown (more on when to enable this setting below).
 
@@ -850,15 +844,16 @@ If there is a mismatch, an `InvalidSchemaException` exception is thrown. If the 
 
 In addition to tracking the schemas, JSimpleDB also records with each object the version of the schema according to which the object was written. This tells us what fields are part of that particular object.
 
-So now imagine two different application servers talking to the same database, but using two different schema versions. If they are both creating objects, then the database might contain objects of the same type (i.e., with the same storage ID) but having different versions and therefore containing different fields.
+So now imagine two different application servers talking to the same database, but using two different schema versions. If they are both creating objects, then the database might contain objects of the same object type but having different versions and therefore containing different fields.
 
 Here is what happens when an object with version X is read by the application server using schema version Y:
 
   1. The object is automatically upgraded (or downgraded) from schema version X to schema version Y
     * Newly removed fields are removed (pending step #2)
-    * Newly added fields are initialized to their default values
+    * Newly added fields, and fields that have changed type, are initialized to their default values
     * All other fields stay the same
     * Any associated indexes are updated as necessary
+  1. Any configured <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html'><code>@JField.upgradeConversion()</code></a> policies are applied to automatically convert values for simple fields that have changed type.
   1. Any <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with these parameters:
     * The old schema version
     * The new schema version
@@ -895,7 +890,7 @@ Object versions are themselves indexed; you can access this index via `JTransact
 
 ### Schema Migration
 
-The astue reader may notice that in a "no downtime" world, even adding the above `@OnVersionChange` handler is insufficient. That's because _backward_ migration may also occur, for example, when you have upgraded some (but not all) of your servers to release 2.0, and a yet-to-be-upgraded release 1.0 server needs to read an object written by an already-upgraded release 2.0 server.
+The astue reader may notice that in a "no downtime" world, even adding the above `@OnVersionChange` handler is insufficient. That's because _backward_ migration may also occur, for example, when you have upgraded some (but not all) of your servers to release 2.0, and a yet-to-be-upgraded release 1.0 server needs to read an object written by an already-upgraded release 2.0 server. If the forward migration destroys data, then version 1.0 servers can have a problem.
 
 The combination of multiple nodes, no application downtime, and incremental upgrades involving incompatible schemas makes things tricky indeed.
 
@@ -1025,24 +1020,27 @@ The JSimpleDB CLI has these features:
 * Pervasive tab-completion, supported by all internal parsers
 * Java expression parser/evaluator
  * Use regular Java expressions for database queries and changes
+ * Supports Java 8 lambdas and method references
  * Built-in parse customizations, such as object ID literals
- * Extended expression syntax with built-in functions such as `foreach()`, `concat()`, etc.
+ * Extended expression syntax with built-in functions such as `concat()`, etc.
  * Include your own custom functions, defined by annotated classes on the classpath
 
-Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/demo/package-summary.html'>here</a>).
+Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/demo/package-summary.html'>here</a>). Lines are wrapped for clarity.
 
 First, we count how many planets there are and then show them sorted by mass:
 ```
-Welcome to JSimpleDB. You are in JSimpleDB CLI Mode. Type `help' for help.
+jsimpledb: automatically configuring demo database using the following flags:
+  --xml demo-database.xml --classpath demo-classes --model-pkg org.jsimpledb.demo
+Welcome to JSimpleDB. You are in JSIMPLEDB mode. Type `help' for help.
 
 JSimpleDB> import org.jsimpledb.demo.*      # works the same as Java's import statement
-JSimpleDB> eval count(all(Planet))          # count how many planets there are
+JSimpleDB> import java.util.*
+JSimpleDB> eval all(Planet.class).size()    # count how many planets there are
 9
-JSimpleDB> eval foreach(                    # show all planets sorted by mass
-->   concat(
-->     queryIndex(Planet, "mass", Float.class).asMap().values()),
-->   $planet,
-->   print(String.format("Name: %-10s Mass: %.0f", $planet.name, $planet.mass)))
+JSimpleDB> eval queryIndex(                 # show all planets sorted by mass
+    Planet.class, "mass", Float.class).asMap()
+    .values().stream().flatMap(Collection::stream)
+    .forEach(p -> print(String.format("Name: %-10s Mass: %.0f", p.name, p.mass)))
 Name: Pluto      Mass: 13099999664401168000000
 Name: Mercury    Mass: 330000001687677400000000
 Name: Mars       Mass: 642000016384680500000000
@@ -1054,16 +1052,18 @@ Name: Saturn     Mass: 568000005560064000000000000
 Name: Jupiter    Mass: 1897999959991329600000000000
 ```
 
-You can see the use of the built-in top-level functions `count()`, `all()`, `foreach()`, `concat()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
+You can see the use of the built-in top-level functions `all()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
 
 Now let's set a few variables for some planets we are interested in:
 
 ```
-JSimpleDB> eval $earth = filter(all(Planet), $x, $x.name.equals("Earth")).first()
+JSimpleDB> eval $earth = all(Planet.class).stream()
+    .filter(p -> p.name.equals("Earth")).findAny().get()
 org.jsimpledb.demo.Planet$$JSimpleDB@364ee37d
 JSimpleDB> eval $earth.mass
 5.97E24
-JSimpleDB> eval $jupiter = filter(all(Planet), $x, $x.name.equals("Jupiter")).first()
+JSimpleDB> eval $jupiter = all(Planet.class).stream()
+    .filter(p -> p.name.equals("Jupiter")).findAny().get()
 org.jsimpledb.demo.Planet$$JSimpleDB@4cd452db
 ```
 
@@ -1077,17 +1077,31 @@ JSimpleDB> eval $jupiter.satellites
 Instead of their `toString()` values, let's show their names:
 
 ```
-JSimpleDB> eval transform($jupiter.satellites, $x, $x.name)
+JSimpleDB> import java.util.stream.*
+JSimpleDB> eval $jupiter.satellites.stream().map(Planet::getName).collect(Collectors.toList())
+[Io, Europa, Ganymede, Callisto]
+```
+
+You can use the built-in command `transform` for the same effect:
+
+```
+JSimpleDB> eval transform($jupiter.satellites, $s, $s.name)
 [Io, Europa, Ganymede, Callisto]
 ```
 
 The CLI extends regular Java operators with additional smarts. For example, the `&` operator, when applied to two `Set`s, will intersect them. For example, to find all moons of Jupiter above a certain mass:
 
 ```
-JSimpleDB> eval $heavy_objects = filter(all(), $x, $x.mass >= 1e23)
-[org.jsimpledb.demo.Star$$JSimpleDB@4bad1871, org.jsimpledb.demo.Planet$$JSimpleDB@511fc987, ...
-JSimpleDB> eval transform($jupiter.satellites & $heavy_objects, $x, $x.name)
-[Ganymede, Callisto]
+JSimpleDB> eval $jupiter_moons = $jupiter.satellites
+    .stream().map(Moon::getName).collect(Collectors.toSet())
+[Io, Europa, Callisto, Ganymede]
+JSimpleDB> eval $heavy_objects = queryIndex(Object.class, "mass", Float.class)
+    .asMap().tailMap(1e23f).values()
+    .stream().flatMap(Collection::stream)
+    .map(Body::getName).collect(Collectors.toSet())
+[Earth, Mars, Neptune, Jupiter, Saturn, Venus, Uranus, Callisto, Titan, Mercury, Sun, Ganymede]
+JSimpleDB> eval $jupiter_moons & $heavy_objects
+[Callisto, Ganymede]
 ```
 
 Objects can be referred to using object ID literals, which have the form `@` followed by 16 hex digits:
@@ -1125,7 +1139,7 @@ The core database layer has the following notions:
  * Objects have a schema version number
 * **Fields**
  * Is either **simple**, **complex**, or **counter**
- * Has a unique storage ID
+ * Has a unique storage ID in the object type
 * **Simple Fields**
  * Holds an atomic, sortable value like `int` or `Date`
  * Primitive types are supported
@@ -1140,13 +1154,15 @@ The core database layer has the following notions:
  * A complex field may not be itself indexed, but any of its simple sub-field(s) may be
  * Sub-fields may have primitive type; if so, nulls are not allowed and `IllegalArgumentException` is thrown if you try to add one
 * **Counter Fields**
- * Optimized for concurrent add/subtract updates
+ * Optimized for lock-free add/subtract updates
  * Does not support indexing or `@OnChange`
+* **Composite Indexes**
+ * An index on two or more simple fields
 
 All objects and fields have a unique **storage ID**. However, the same field may be contained in multiple object types (this is how Java sub-types are handled).
 
-Any storage ID that is used by two or more schema versions must be used consistently. This means the storage ID of an object type must always be associated with an object type, and the storage ID of a field must always be associated with a field having the same type (including sub-fields if complex).
-
-There is one exception, however: simple fields may change whether they are indexed between schema versions. When a field's indexing is turned on or off between schemas, an object containing that field will appear in the index only when the schema associated with the object's version configures the field as being indexed.
+Use of storage ID's can change arbitrarily across schema versions, subject to these restrictions:
+* The storage ID of an object type cannot also be used for an indexed field.
+* The same storage ID cannot be used for two indexed fields having different types.
 
 JSimpleDB validates all of this for you, and will throw an exception if you try to do anything invalid.

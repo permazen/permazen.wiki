@@ -197,15 +197,20 @@ At the core layer, two enum types are considered equivalent if and only
 if they have the same (ordered) identifier list. This means you can move
 an `Enum` model class to a different package without requiring a schema
 change. However, if you add or change an `Enum` value, that forces a
-schema change.
+schema change, because the field's type has effectively changed.
 
-Because the field's type has effectively changed, this means a
-different name or storage ID must be used by the field.  In addition,
-the old field's values, which are instances of the old `Enum` type,
-cannot be represented as such in the new code, which only
-defines the new, incompatible `Enum` type.
+By default, when a field's type changes during a schema change, the field
+is reset to its default value (which is `null` for non-primitive types).
+However, you have the option of telling JSimpleDB to automatically map
+the old `Enum` value to the new `Enum` type if its identifier still exists.
 
-To handle this situation, change the field name and supply an
+This is part of a more general mechanism for automatic conversion of
+field values when a field's type changes during a schema upgrade; see
+http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]
+for details. In short, your options are: reset the field or try to
+automatically convert it.
+
+Or for complete control, provide an
 `@OnVersionChange` method to map between the old and new field values.
 JSimpleDB will supply the old `Enum` field values as `EnumValue`
 objects, which are just an `int`, `String` pair.
@@ -260,7 +265,8 @@ public abstract class Vehicle {
 
 Unlike with JPA, because JSimpleDB takes care to not mix incompatible types,
 it's not possible to read an `Enum` value that doesn't exist
-from the database, even after schema changes.
+from the database, even after schema changes, and you have total control
+of whether and how fields are converted during a schema change.
 
 [[what-collection-types-are-supported]]
 What collection types are supported?
@@ -503,10 +509,8 @@ Key/Value Stores
 What requirements must the key/value store satisfy?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The key/value store must satisfy these criteria:
-
-* Provides consistent, ACID-compliant transactions
-* Supports data access via the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVStore.html[KVStore] interface:
+The key/value store must support data access via the
+http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/kv/KVStore.html[KVStore] interface:
 ** Efficiently get, put, and remove keys
 ** Efficiently remove a contiguous range of keys
 ** Efficiently find the next higher or lower key
@@ -537,8 +541,8 @@ Several other popular NoSQL databases are not compatible because of one or more 
 * Keys have limited length (e.g., at most 64 or 128 bits)
 
 [[why-does-jsimpledb-require-acid-semantics]]
-Does JSimpleDB require ACID semantics?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Does JSimpleDB require ACID semantics from the key/value store?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Preferred but not required. The philosophy behind JSimpleDB states that simplicity promotes solid,
 reliable, maintainable code. In particular, if the code is too
@@ -584,7 +588,7 @@ Configuration
 ~~~~~~~~~~~~~
 
 Use the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/JSimpleDBFactory.html[JSimpleDBFactory]
-class to configure your Java model classes, your underlying key/value database, and your current the schema version, and you're good to go.
+class to configure your Java model classes and your underlying key/value database, and you're good to go.
 
 See the http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/spring/package-summary.html[Spring package]
 for an example of configuring JSimpleDB in a Spring application.
@@ -600,23 +604,26 @@ Do schema changes affect the whole database?
 No. JSimpleDB is designed to avoid any "whole database" operations that
 might limit scalability.
 
-Schema changes are applied on demand, on a per-object basis as objects
-are encountered during normal operation.
+Schema changes are applied on demand, on a per-object basis, as objects
+are accessed during normal operation.
 
 [[what-happens-if-my-java-model-classes-change-wont-that-break-the-mapping-to-the-core-api-objects-and-fields]]
 What happens if my Java model classes change? Won't that break the mapping to the core API objects and fields?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The short answer is: JSimpleDB always guarantees Java type safety, even
-in the face of arbitrary Java model class refactoring.
+The short answer is: JSimpleDB always guarantees Java type safety and
+correct encoding/decoding of objects, even in the face of arbitrary
+Java model class refactoring.
 
 JSimpleDB allow arbitrary code refactoring at the Java model layer, but
 if the generated core API schema changes in a structurally incompatible
-way due to some change in your model classes, JSimpleDB requires you to
-declare a new schema (by specifying a new schema version number).
+way, then a new schema version is required. Normally schema version
+numbers are auto-generated based on the generated core API schema, so
+this happens automatically (if you define schema version numbers manually,
+you'll need to specify a new schema version number).
 
-If you try to use an incompatible schema, you'll get a
-`SchemaMismatchException` when trying to open a new transaction.
+If you try to use an incompatible schema without changing the schema version number,
+you'll get a `SchemaMismatchException` when trying to open a new transaction.
 
 [[how-does-jsimpledb-know-that-some-older-version-of-my-code-had-a-different-schema]]
 How does JSimpleDB know that some older version of my code had a different schema?
@@ -641,16 +648,20 @@ What happens when a new version of my code tries to read an object created by an
 
 When your new code first encounters an object with an older version
 number, the object will be automatically upgraded to the new schema
-version. Newly added fields will be initialized to their default values,
-and removed fields will be deleted.
+version. Newly added fields and fields whose types have changed
+will be initialized to their default values, and removed fields
+will be deleted.
 
 If that's good enough for you, you don't need to do anything else.
 
-However, JSimpleDB also gives you an opportunity to perform schema
+For simple fields whose type has changed (e.g., from `int`` to `long`),
+you can configure whether they are either reset to their default values
+(default) or automatically converted (see http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]).
+
+However, JSimpleDB also gives you an opportunity to perform arbitrary schema
 change "fixups" if necessary, by invoking any `@OnVersionChange` methods
 on the object. All of the fields in the old version of the object
-(including fields about to be removed) are made available to this
-method.
+(including fields that were removed) are made available to this method.
 
 [[what-happens-when-an-old-version-of-my-code-tries-to-read-an-object-created-by-a-new-version-of-my-code]]
 What happens when an old version of my code tries to read an object created by a new version of my code?
@@ -665,9 +676,9 @@ database, then both versions will need to know how to handle an object
 version change from the other version. In this situation a phased
 upgrade process is recommended:
 
-* Upgrade nodes to understand both the old and new schema versions, but continue using the old schema
-* Upgrade nodes to start using using the new schema
-* (Optional) Force upgrade all remaining database objects, e.g., use CLI command: `eval foreach(all(), $x, $x.upgrade())`
+* Upgrade nodes to understand both the old and new schema versions, but disable newer functionality until all nodes are upgraded
+* Once all nodes are upgraded, start using using the new schema and associated new functionality
+* (Optional) Force upgrade all remaining database objects, e.g., use CLI command: `eval all().forEach(org.jsimpledb.JObject::upgrade)`
 * (Optional) Garbage collect the old schema version from your database meta-data, e.g., use CLI command: `delete-schema-version 3`
 * (Optional) Remove support for the old schema version in your code
 
@@ -680,6 +691,8 @@ How will newer versions of my code know how to properly decode objects stored by
 
 The core API layer records all of the schemas ever used in a database (until you garbage collect them)
 in the database meta-data, so it always knows how to decode any object.
+
+It's not possible to garbage collect a schema version until no more objects exist with that version.
 
 [[what-happens-if-a-newer-schema-version-removes-a-java-model-class-how-can-i-access-those-objects]]
 What happens if a newer schema version removes a Java model class? How can I access those objects?
@@ -717,14 +730,16 @@ references in your `@OnVersionChange` method.
 What happens if I change a `float` field to `String`, etc.?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB requires a certain amount of consistency between schema
-versions. In particular, a field cannot have two different types between
-schema versions. This restriction makes it possible for an index on a
-field to contain objects from multiple different schema versions.
+JSimpleDB requires a limited amount of consistency between schema
+versions. Specifically, a field cannot have two different types between
+schema versions and also be indexed in both schema versions. This restriction
+is required because indexes can index objects from any schema version.
 
-If you need to change a field's type, instead just add a new field with
-the new type and remove the old one with the old type, and do the
-appropriate type transformation in an `@OnVersionChange` method.
+Under your control, JSimpleDB can optionally perform some automatic
+conversions (e.g., from `float` to `String`, `Enum` values with the same
+identifier, etc.) for you. See http://archiecobbs.github.io/jsimpledb/publish/reports/javadoc/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]).
+
+If you need more control, you can do arbitrary conversions in an `@OnVersionChange` method.
 
 [[how-would-i-handle-a-schema-change-that-splits-a-class-vehicle-into-car-and-truck-or-that-does-the-reverse]]
 How would I handle a schema change that splits a class `Vehicle` into `Car` and `Truck`? Or that does the reverse?
@@ -773,7 +788,7 @@ Is there a way to forcibly upgrade objects to the current schema version?
 Yes, `JObject.upgrade()` upgrades an object to the current schema version.
 
 From the CLI, you can upgrade every object by invoking
-`eval foreach(all(), $x, $x.upgrade())`.
+`eval all().forEach(org.jsimpledb.JObject::upgrade)`.
 
 [[how-exactly-does-jsimpledb-prevent-me-from-reading-or-writing-a-field-incompatibly]]
 How exactly does JSimpleDB prevent me from reading or writing a field incompatibly?
@@ -790,7 +805,7 @@ schema version from the database.
 
 This operation will fail if any objects with that version still exist -
 you must upgrade (or delete) them first, e.g., using the CLI command
-`eval foreach(all(), $x, $x.upgrade())`
+`eval all().forEach(org.jsimpledb.JObject::upgrade)`.
 
 For simplicity, it is recommended to always upgrade objects after a
 schema change, so your `@OnVersionChange` methods only have to deal with
@@ -805,21 +820,24 @@ easy to query for which objects of which types have which versions.
 
 For example, in the CLI to find how many objects of type `Vehicle` have
 version four, you could say
-`eval count(all(Vehicle) & queryVersion().get(4))`.
+`eval all(Vehicle) & queryVersion().get(4)).stream().count()`.
 
 [[i-changed-my-model-classes-and-now-new-transactions-are-failing-with-schemamismatchexception...-now-what-do-i-do]]
 I changed my model classes and now new transactions are failing with SchemaMismatchException... now what do I do?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Simply declare a new schema version and add `@OnVersionChange` methods as
-necessary to handle any required schema change fixups.
+necessary to handle any required schema change fixups. Or avoid this problem
+by configuring your schema version as `-1` to have a random version auto-generated
+for you based on hashing the schema.
 
 [[how-do-i-declare-a-new-schema-version]]
 How do I "declare a new schema version"?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The schema version must be provided explicitly when you configure a
-JSimpleDB instance.
+The schema version number can be provided explicitly when you configure a
+JSimpleDB instance, or auto-generated based on hashing your schema.
+In the latter case, you don't have to do anything.
 
 In addition, you need to give JSimpleDB permission to record a new
 schema version in the database (this is just an extra safety check). The

@@ -374,7 +374,7 @@ If you build using Maven, you can use the [JSimpleDB Maven Plugin](http://archie
 
 JSimpleDB records information about each schema in use in a special meta-data area of the key/value database. As the current schema changes over time, obsolete schema version meta-data accumulates. Although it doesn't take up much room, you can choose to "garbage collect" these obsolete schema versions. There is a CLI command for doing this, or you can do it programmatically. For example, in simple setups (e.g., only a single node and therefore no rolling upgrades), you may want to garbage collect obsolete schemas programmatically.
 
-The example below does two things: (a) upgrade all objects to the current schema version, then (b) discards meta-data regarding any obsolete schema versions. Note that `deleteSchemaVersion()` will throw an exception if any objects having that version still exist, so in the code below (a) must occur prior to (b). Alternatively, you could perform step (b) without upgrading everything in step (a) if you only delete schema versions having no remaining objects; this additional condition is shown in the commented out line.
+The example below does two things: (a) upgrade all objects to the current schema version, then (b) discards meta-data regarding any obsolete schema versions. Note that `deleteSchemaVersion()` will throw an exception if any objects having that version still exist (for safety), so in the code below (a) must occur prior to (b). Alternatively, you could perform step (b) without upgrading everything in step (a) if you only delete schema versions having no remaining objects; this additional condition is shown in the commented out line.
 
 ```java
 import java.util.ArrayList;

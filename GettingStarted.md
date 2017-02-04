@@ -68,7 +68,7 @@ Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/
     <bean id="kvstore" class="org.jsimpledb.kv.simple.XMLKVDatabase" c:file="/tmp/jsimpledb.xml"/>
 
     <!-- Define the JSimpleDB database on top of that -->
-    <jsimpledb:jsimpledb id="jsimpledb" kvstore="kvstore" schema-version="1">
+    <jsimpledb:jsimpledb id="jsimpledb" kvstore="kvstore" schema-version="-1">
         <jsimpledb:scan-classes base-package="com.example.myapp.model"/>
     </jsimpledb:jsimpledb>
 
@@ -87,7 +87,7 @@ class provides a way to configure JSimpleDB in regular Java:
 ```java
 final JSimpleDB jdb = new JSimpleDBFactory()
   .setDatabase(new Database(new XMLKVDatabase(new File("/tmp/jsimpledb.xml"))))
-  .setSchemaVersion(1)
+  .setSchemaVersion(-1)
   .setModelClasses(MyClass1.class, MyClass2.class, ... )
   .newJSimpleDB();</code>
 ```
@@ -130,6 +130,8 @@ In these situations the transaction should be retried. The [DellRoad Stuff](http
 
 Also see [Spring Retry](http://docs.spring.io/spring-batch/trunk/reference/html/retry.html) which does the same thing.
 
+Note that for some underlying key/value databases (especially clustered ones), a `RetryTransactionException` does not necessarily imply that the transaction actually failed.
+
 ## Hello World
 
 Here's a complete example using normal Java code that uses a flat file `jsimpledb.xml` for persistence:
@@ -158,7 +160,7 @@ public class JSimpleDBExample {
         // Create database
         final JSimpleDB jdb = new JSimpleDBFactory()
           .setDatabase(new Database(new XMLKVDatabase(new File("jsimpledb.xml"))))
-          .setSchemaVersion(1)
+          .setSchemaVersion(-1)
           .setModelClasses(Person.class)
           .newJSimpleDB();
  
