@@ -511,9 +511,10 @@ What requirements must the key/value store satisfy?
 
 The key/value store must support data access via the
 http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVStore.html[KVStore] interface:
-** Efficiently get, put, and remove keys
-** Efficiently remove a contiguous range of keys
-** Efficiently find the next higher or lower key
+
+* Efficiently get, put, and remove keys
+* Efficiently remove a contiguous range of keys
+* Efficiently find the next higher or lower key
 
 It must also support transactions; see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html[KVDatabase]
 for details.
