@@ -553,8 +553,8 @@ correct by itself. Stated another way, "complexity kills".
 A persistence technology that doesn't provide consistent, ACID-compliant
 transactions can be too difficult for programmers to reason about. In
 addition, recently there has been a change in the traditional belief
-that you can't have both ACID compliance and scalability: Google's
-Spanner database and FoundationDB are
+that you can't have both ACID compliance and scalability:
+https://cloud.google.com/spanner[Google Cloud Spanner] and (previously) FoundationDB are
 http://highscalability.com/blog/2012/9/24/google-spanners-most-surprising-revelation-nosql-is-out-and.html[proving
 this assumption wrong].
 
