@@ -4,21 +4,26 @@ JSimpleDB makes persistence simpler and more natural for Java programmers.
 
 JSimpleDB's goal is to make Java persistence as **simple** as possible, doing so in a **Java-centric** manner, while remaining strictly **type safe**.
 
-JSimpleDB does this without sacrificing flexibility or scalability by relegating the database to the simplest role possible - storing data as key/value pairs - and providing all other supporting features, such as indexes, command line interface, etc., in a simpler, type-safe, Java-centric way.
+JSimpleDB does this without sacrificing flexibility or scalability. In fact, JSimpleDB provides a more powerful persistence solution than traditional ORM solutions like Hibernate and JPA.
 
-JSimpleDB also adds important new features that traditional databases don't provide.
+Ironically, it does this by relegating the database to the simplest role possible - storing data as key/value pairs - and reimplementing the other supporting features, such as indexes, queries, schema management, command line interface, etc., in a simpler Java-centric manner.
 
-In other words, for the most part JSimpleDB is not trying to create solutions where none existed before. Rather, it's trying to reimplement many of the same, well-tested ideas and algorithms used in traditional databases in a way that is simpler and more natural for Java programmers. So simplicity and maintainability are primary benefits, but as it happens, new solutions to some problems that traditional databases _don't_ solve for you also become easy and natural.
+In other words, JSimpleDB is not trying to re-invent existing algorithms. Rather, it reimplements many of the same, well-tested ideas and algorithms used in traditional databases, but in a way that is much simpler and more natural for Java programmers to access. So simplicity and maintainability of your code are primary benefits, but as it happens, this approach also enables new solutions to several problems that traditional databases _don't_ solve for you.
 
 The paper [JSimpleDB: Language-Driven Persistence for Java](https://cdn.rawgit.com/archiecobbs/jsimpledb/master/jsimpledb-language-driven.pdf) describes the issues that are inherent to persistence programming and how JSimpleDB addresses them.
 
 ## A Persistence Layer
 
-JSimpleDB is a _Java Persistence Layer_. It provides a Java-centric view of a transactional key/value database.
+JSimpleDB is a _Java Persistence Layer_: it provides a Java-centric view of a transactional key/value database.
 
-JSimpleDB includes adapters for existing databases, such as [RocksDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html), [LevelDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB Java Edition](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/sql/package-summary.html).
+Actually, JSimpleDB is broken into three layers, each dependent on the one below it; you can use any or all of them:
+  * **Java Layer:** Let's you interact with persistent data naturally using pure Java concepts: type-safety, collections and streams, annotations, JSR 303 validation, etc.
+  * **Core API Layer:** Implements the actual encoding of data, indexing, and schema definition/verification
+  * **Key/Value Layer:** A very simple API exposing a transactional, sorted binary key/value datastore
 
-JSimpleDB also includes [RaftKVDatabase](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html), which is a distributed key/value database based on the Raft consensus algorithm useful in its own right, as well as [in-memory](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html), [read optimized](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html) and [XML flat file](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
+Because of the simplicity of the key/value layer API, JSimpleDB can be easily ported to any transactional, sorted key/value store. JSimpleDB includes key/value adapters for several popular databases, such as [RocksDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html), [LevelDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/sql/package-summary.html).
+
+JSimpleDB also includes [RaftKVDatabase](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html), an ACID-compliant distributed key/value database based on the Raft consensus algorithm, as well as [in-memory](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html), [read optimized](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html) and [XML flat file](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
 
 ### "Normal" Java vs. "Persistence" Java
 
@@ -32,7 +37,7 @@ JSimpleDB also avoids design choices that would limit _scalability_. Some JSimpl
   * JSimpleDB runs on top of any database that can [look like](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html) a transactional key/value store
   * JSimpleDB avoids the use of "bottleneck" keys (e.g., auto-increment counters) that can cause high contention between transactions
   * JSimpleDB provides support not only for indexing fields, but also tools to support building your own custom indexes, so that virtually anything you frequently query can be indexed
-  * JSimpleDB provides explicit support for rolling, no-downtime software updates that involve running different versions of your code (with different schemas) on different nodes at the same time
+  * JSimpleDB supports incremental schema migration for rolling, no-downtime software updates that involve running different versions of your code (with different schemas) on different nodes at the same time
   * JSimpleDB does not include or require any operations that affect the entire database
 
 Most importantly, JSimpleDB does all of this while remaining **completely type safe**.
