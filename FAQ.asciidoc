@@ -524,6 +524,7 @@ What key/value databases are supported?
 Currently the following key/value stores are supported:
 
 * Any http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL database]
+* http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/spanner/SpannerKVDatabase.html[Google Spanner]
 * http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB] (no longer available)
 * http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
 * http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html[RocksDB] - uses the RocksDB JNI adapter
