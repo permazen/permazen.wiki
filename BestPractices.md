@@ -303,7 +303,7 @@ public class Employee implements JObjecgt {
 
   // Internal salary monitoring logic
 
-    // Invoked on my or any report's salary change
+    // Invoked when my or any report's salary change
     @OnChange({ "salary", "reports.element.salary" })
     private void onReportSalaryChange() {
       if (this.isRaiseNeeded())

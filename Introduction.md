@@ -614,9 +614,9 @@ Then we just do the "join" via set intersection:
 
 Reasoning about sets and operations like intersection, union, and difference is straightforward. The <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/util/NavigableSets.html'><code>NavigableSets</code></a> utility class provides efficient methods for set intersection, union, and difference. The sets must have comparable elements and a consistent sort order for those elements (this property is what allows the intersection operation to be efficient). JSimpleDB provides this consistent ordering for you in all of its returned sets.
 
-### Reference Inversion
+### Reference Paths
 
-In JSimpleDB reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming, we can efficiently determine what objects (if any) refer to a given object:
+In JSimpleDB reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming where you can only follow a reference in the forward direction, we can efficiently determine what objects (if any) refer to a given object:
 
 ```java
     // Who considers me a friend?
@@ -626,27 +626,23 @@ In JSimpleDB reference fields, including sub-fields of a collection field, are a
     }
 ```
 
-More generally, we can determine what objects refer to a given object indirectly, through an arbitrary sequence of reference fields. Such a sequence is called a **reference path**, and JSimpleDB exposes this functionality via `JTransaction.invertReferencePath()`:
+In other words, reference fielss can be traversed just as easily in the forward or inverse directions: use normal Java dereferencing for the forward direction, and `queryIndex()` for the inverse direction.
+
+JSimpleDB defines a **reference path** as a sequence of steps through reference fields from some set of starting objects to a set of target objects; see <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/ReferencePath.html'><code>ReferencePath</code></a>. JSimpleDB also provides <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction.followReferencePath()</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction.invertReferencePath()</code></a> convenience methods:
 
 ```java
-    // Who considers me a friend?
-    public Set<Person> whoConsidersMeAFriend() {
-        return this.getTransaction().invertReferencePath(
-          Person.class, "friend", Collections.singleton(this));
-    }
-
-    // Who considers any of my friends a friend of a friend (possibly someone other than me)?
+    // Who considers any of my friends a friend-of-a-friend (possibly someone other than me)?
     public Set<Person> whoConsidersAnyOfMyFriendsAFriendOfAFriend() {
-        return JTransaction.getCurrent().invertReferencePath(
-          Person.class, "friend.friend", this.getFriends());
+        final JTransaction jtx = this.getTransaction();
+        final ReferencePath path = jtx.getJSimpleDB().parseReferencePath(
+          Person.class, "friend.element.friend.element", false);
+        return jtx.invertReferencePath(path, this.getFriends());
     }
 ```
 
-A reference path is simply a chain of reference fields via which one can hop through the graph defined by objects (nodes) and references (edges). Following a reference path in the forward direction is what one normally does in Java. JSimpleDB allows you to also invert reference paths, so now you can go in either direction. As always, type safety is guaranteed.
+When traversing reference paths, JSimpleDB eliminates duplicates (caused by multiple routes to the same destination) as soon as possible. However, there's no magic surrounding how reference paths are followed. If you're not careful, you can create a combinatorial explosion when there is a high degree of fan-in.
 
-When inverting reference paths, JSimpleDB eliminates duplicates (caused by multiple routes to the same destination) as soon as possible. However, there's no magic surrounding how reference paths are followed. If you're not careful, you can create a combinatorial explosion when there is a high degree of fan-in.
-
-Reference paths are also the basis of the powerful `@OnChange` annotation, described below.
+Reference paths are the basis of the powerful `@OnChange` annotation, described below.
 
 ### Snapshot Transactions
 
