@@ -616,7 +616,7 @@ Reasoning about sets and operations like intersection, union, and difference is 
 
 ### Reference Paths
 
-In JSimpleDB reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming where you can only follow a reference in the forward direction, we can efficiently determine what objects (if any) refer to a given object:
+In JSimpleDB reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming where you can only follow a reference in the forward direction, we can efficiently go in either direction. Use normal Java dereferencing for the forward direction, and `queryIndex()` for the inverse direction:
 
 ```java
     // Who considers me a friend?
@@ -626,12 +626,10 @@ In JSimpleDB reference fields, including sub-fields of a collection field, are a
     }
 ```
 
-In other words, reference fielss can be traversed just as easily in the forward or inverse directions: use normal Java dereferencing for the forward direction, and `queryIndex()` for the inverse direction.
-
 JSimpleDB defines a **reference path** as a sequence of steps through reference fields from some set of starting objects to a set of target objects; see <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/ReferencePath.html'><code>ReferencePath</code></a>. JSimpleDB also provides <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction.followReferencePath()</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction.invertReferencePath()</code></a> convenience methods:
 
 ```java
-    // Who considers any of my friends a friend-of-a-friend (possibly someone other than me)?
+    // Who considers any of my friends a friend-of-a-friend?
     public Set<Person> whoConsidersAnyOfMyFriendsAFriendOfAFriend() {
         final JTransaction jtx = this.getTransaction();
         final ReferencePath path = jtx.getJSimpleDB().parseReferencePath(
@@ -642,7 +640,7 @@ JSimpleDB defines a **reference path** as a sequence of steps through reference 
 
 When traversing reference paths, JSimpleDB eliminates duplicates (caused by multiple routes to the same destination) as soon as possible. However, there's no magic surrounding how reference paths are followed. If you're not careful, you can create a combinatorial explosion when there is a high degree of fan-in.
 
-Reference paths are the basis of the powerful `@OnChange` annotation, described below.
+Reference paths are the basis of the `@OnChange` annotation, described below.
 
 ### Snapshot Transactions
 
