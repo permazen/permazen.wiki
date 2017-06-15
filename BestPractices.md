@@ -114,66 +114,76 @@ public User findUser(Predicate<? super User> predicate) {
 }
 ```
 
-It's often the case that a database object has one or two "related objects" that should always go with it when doing such a copy. For example, you probably want to display each `User`'s account name in some table of users in the GUI, etc.. So each `User` has its `Account` as a "related object", and you always want an object's "related objects" to also be copied out whenever it is.
+It's often the case that a database object has some related objects that should go with it when doing such a copy. For example, you probably want to display each `User`'s account name in some table of users in the GUI, etc.. So each `User` has its `Account` as a "related object", and you always want an object's "related objects" to also be copied out with it.
 
-You can codify this practice with a `HasRelatedObjects` interface:
+JSimpleDB supports the notion of _copy cascades_, which are useful for copying an entire graph of related objects at once, using the methods `JObject.cascadeCopyIn()` and `JObject.cascadeCopyOut()`. These methods take a cascade name parameter, which determines which reference fields to traverse during the copy.
 
-```java
-public interface HasRelatedObjects<T extends HasRelatedObjects<T>> extends JObject {
+Copy cascades are similar to JPA's cascades for persist, merge, etc. but are more flexible in several ways.
 
-    /**
-     * Stream this object's related objects.
-     *
-     * <p>
-     * Subclasses should override as necessary.
-     */
-    default Stream<? extends JObject> getRelatedObjects() {
-        return Stream.empty();
-    }
+First, you can define as many different types of cascades as you want: in some situations you may want to cascade to one set of related objects, and in other situations you may want to cascade to another set of related objects. The cascade names are user-defined, and you can create as many as you like.
 
-    /**
-     * Copy out this object and all its {@linkplain #getRelatedObjects related objects}
-     * into the current in-memory snapshot transaction.
-     */
-    default T copyOutWithRelated() {
-        return this.copyOutWithRelated(
-          this.getTransaction().getSnapshotTransaction(), new CopyState());
-    }
+Secondly, copy cascades can flow independently in either/both of the forward and inverse directions, and may form cycles, which will be properly handled during the copy operation.
 
-    /**
-     * Copy out this object and all its {@linkplain #getRelatedObjects related objects}
-     * into the specified destination transaction, using the provided copy state to
-     * track what's been copied already.
-     */
-    @SuppressWarnings("unchecked")
-    default T copyOutWithRelated(JTransaction dest, CopyState seen) {
-        final JTransaction jtx = this.getTransaction();
-        final T thisCopy = (T)jtx.copyTo(dest, this, null, seen);
-        jtx.copyTo(dest, seen, this.getRelatedObjects().collect(Collectors.toSet()));
-        return thisCopy;
-    }
-}
-```
+Finally, you can remap object ID's during the copy, effecting a "deep clone" operation.
 
-Now you can override `getRelatedObjects()` in subclasses and subinterfaces so that `copyOutWithRelated()` always includes the related objects, as defined by that class:
+Here's an example showing a `User` and `Account` classes:
 
 ```java
-public interface HasAccount<T extends HasAccount<T>> extends HasRelatedObjects<T> {
+public interface HasAccount {
 
+    @JField(cascades = "load")
     @NotNull
     Account getAccount();
     void setAccount(Account account);
-
-    @Override
-    default Stream<? extends JObject> getRelatedObjects() {
-        return Stream.concat(HasRelatedObjects.super.getRelatedObjects(),
-          Collections.singleton(this.getAccount()).stream());
-    }
 }
 
-public abstract class User extends HasAccount<User> {
+public interface User extends HasAccount<User> {
 
-    // Now User.getRelatedObjects() will include the user's account
+    String getUsername();
+    void setUsername(String username);
+}
+```
+
+Here's a more complex example:
+
+```java
+public interface Node extends JObject {
+
+    /**
+     * Get the parent of this node, or null if node is the root.
+     */
+    @JField(cascades = { "tree", "ancestors" }, inverseCascades = { "tree", "descendants" })
+    Node getParent();
+    void setParent(Node parent);
+
+    /**
+     * Get the children of this node.
+     */
+    default NavigableSet<Node> getChildren() {
+        final NavigableSet<Node> children = this.getTransaction().queryIndex(
+          Node.class, "parent", Node.class).get(this);
+        return children != null ? children : NavigableSets.empty();
+    }
+
+    default Node copySubtreeTo(JTransaction dest) {
+        return (Node)this.cascadeCopyTo(dest, "descendants", false);
+    }
+
+    default Node copyWithAnscestorsTo(JTransaction dest) {
+        return (Node)this.cascadeCopyTo(dest, "ancestors", false);
+    }
+
+    default Node copyEntireTreeTo(JTransaction dest) {
+        return (Node)this.cascadeCopyTo(dest, "tree", false);
+    }
+
+    default Node cloneEntireTreeTo(JTransaction dest) {
+        return (Node)this.cascadeCopyTo(dest, "tree", true);
+    }
+
+    default Node cloneEntireTree() {
+        return (Node)this.cascadeCopyTo(this.getTransaction(), "tree", true);
+    }
 }
 ```
 
@@ -200,7 +210,7 @@ public abstract class User extends HasDatabaseInstance<User> {
 }
 ```
 
-Of course, instead of using interfaces like `HasRelatedObjects` and `HasDatabaseInstance`, you have the option of putting that functionality into a common superclass from which your database model classes extend.
+Of course, instead of using interfaces like `HasDatabaseInstance`, you have the option of putting that functionality into a common superclass from which your database model classes extend.
 
 ## Transaction Retries
 

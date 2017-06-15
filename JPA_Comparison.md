@@ -19,6 +19,9 @@ Here's a quick comparison between JSimpleDB and JPA, the most common Java persis
 | Snapshot Transactions | Partial/implicit | Supported     |
 | Uniqueness constraint exclusions | No | Supported     |
 | Transactional validation | No | Supported     |
+| Forward cascades | Supported | Supported |
+| Inverse cascades | Not Supported | Supported |
+| "Clone" cascades | Not Supported | Supported |
 | Object graph serialization | Not supported | Supported     |
 | Query indexes in snapshots | Not supported | Supported     |
 | Field change notifications | Simple types only | Supported     |

@@ -47,14 +47,14 @@ Most importantly, JSimpleDB does all of this while remaining **completely type s
 JSimpleDB itself is configured using just <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/package-summary.html'>a few Java annotations</a>. For example:
 ```java
 @JSimpleClass
-public abstract class Person implements JObject {
+public interface Person extends JObject {
 
     // My age
-    public abstract int getAge();
-    public abstract void setAge(int age);
+    int getAge();
+    void setAge(int age);
 
     // My friends
-    public abstract Set<Person> getFriends();
+    Set<Person> getFriends();
 }
 ```
 
@@ -65,9 +65,9 @@ Of note:
  * A `Set` field named `friends` with element type `Person`
 * There is no setter method for the `friends` set
  * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
-* The model class is `abstract`
- * JSimpleDB will generate a concrete subclass that overrides the declared bean property methods at runtime
-* `Person` is declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
+* The model class can be an `abstract` class or an `interface`
+ * JSimpleDB will generate a concrete subclass that overrides/implements the declared bean property methods at runtime
+* `Person` is also declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
  * This makes life easier, but there is no requirement that the model class extend or implement anything
  * JSimpleDB ensures generated subclasses always implement <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
 
