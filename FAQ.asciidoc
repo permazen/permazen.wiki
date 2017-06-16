@@ -173,6 +173,7 @@ JSimpleDB supports the following simple types out of the box:
 * `java.util.UUID`
 * `java.util.File`
 * `java.util.regex.Pattern`
+* `java.time.*`
 
 [[can-i-create-my-own-simple-types]]
 Can I create my own simple types?
@@ -254,8 +255,7 @@ public abstract class Vehicle {
   // Semantic update for version 1 -> 2
   @OnVersionChange(oldVersion = 1, newVersion = 2)
   private void update(Map<String, Object> prev) {
-    EnumValue colorName
-      = ((EnumValue)prev.get("color")).getName();
+    EnumValue colorName = ((EnumValue)prev.get("color")).getName();
     if (colorName.endsWith("_GREEN"))
       colorName = "GREEN";
     this.setColor(Color.valueOf(colorName));
@@ -654,8 +654,8 @@ will be deleted.
 If that's good enough for you, you don't need to do anything else.
 
 For simple fields whose type has changed (e.g., from `int` to `long`),
-you can configure whether they are either reset to their default values
-(default) or automatically converted; see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()].
+you can configure whether they are automatically converted (default)
+or reset to their default values; see http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()].
 
 However, JSimpleDB also gives you an opportunity to perform arbitrary schema
 change "fixup" logic if necessary, by invoking any `@OnVersionChange` methods
@@ -732,7 +732,8 @@ What happens if I change a `float` field to `String`, etc.?
 JSimpleDB requires a limited amount of consistency between schema
 versions. Specifically, a field cannot have two different types between
 schema versions and also be indexed in both schema versions. This restriction
-is required because indexes can index objects from any schema version.
+is required because indexes can index objects from any schema version,
+and mixing types would result in an ambiguous encoding of values in the index.
 
 Under your control, JSimpleDB can optionally perform some automatic
 conversions (e.g., from `float` to `String`, `Enum` values with the same
@@ -832,13 +833,12 @@ Don't forget to add `@OnVersionChange` methods as necessary to handle
 any required schema change fixups.
 
 [[how-do-i-declare-a-new-schema-version]]
-How do I manually specfify the schema version"?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+How do I manually specfify the schema version?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The schema version number can be provided explicitly when you configure a
 JSimpleDB instance, or auto-generated based on hashing your schema (by
 setting the version to `-1`). In the latter case, you don't have to do anything.
 
 However, you need to give JSimpleDB permission to record a new schema version
-in the database (this is just an extra safety check). The `allowNewSchema` boolean
-parameter is supplied each time you create a new JSimpleDB transaction.
+in the database; this is just an extra safety check.
