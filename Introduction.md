@@ -14,7 +14,7 @@ The paper [JSimpleDB: Language-Driven Persistence for Java](https://cdn.rawgit.c
 
 ## A Persistence Layer
 
-JSimpleDB is a _Java Persistence Layer_: it provides a Java-centric view of a transactional key/value database.
+JSimpleDB is a _Java Persistence Layer_: it provides a Java-centric view of a transactional key/value database. It is also as a general purpose serialization framework with built-in schema management, and an object indexing, reference tracking, and field change notification system.
 
 Actually, JSimpleDB is broken into three layers, each dependent on the one below it; you can use any or all of them:
   * **Java Layer:** Let's you interact with persistent data naturally using pure Java concepts: type-safety, collections and streams, annotations, JSR 303 validation, etc.
