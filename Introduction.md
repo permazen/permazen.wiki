@@ -257,7 +257,9 @@ public abstract class Person implements JObject {
 
 Once you have defined your classes, programming with JSimpleDB is all normal Java programming. There is no "query language".
 
-A <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> represents a JSimpleDB transaction. The `JTransaction` associated with the current thread is available from the static method `JTransaction.getCurrent()`.
+A <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> represents a JSimpleDB transaction. In typical usage, a `JTransaction` is associated with the current thread and made available via the static method `JTransaction.getCurrent()`. For example, when using <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a> and JSimpleDB's <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/spring/JSimpleDBTransactionManager.html'><code>JSimpleDBTransactionManager</code></a> implementation.
+
+You can also manage transactions yourself, creating them via `JSimpleDB.createTransaction()`, associating them with the current thread via `JTransaction.setCurrent()`, and closing them via `JTransaction.commit()` or `JTransaction.rollback()`.
 
 All state associated with JSimpleDB objects lives in the `JTransaction`; the model objects themselves are essentially stateless. When you access a field of a model object, you are implicitly pulling that field's value from the `JTransaction` associated with the object. Each transaction has its own pool of representative Java objects.
 
