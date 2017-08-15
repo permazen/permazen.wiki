@@ -61,15 +61,15 @@ public interface Person extends JObject {
 Of note:
 
 * We are defining a database object type `Person` that has two fields:
- * An `int` field named `age` of type `int`
- * A `Set` field named `friends` with element type `Person`
+  * An `int` field named `age` of type `int`
+  * A `Set` field named `friends` with element type `Person`
 * There is no setter method for the `friends` set
- * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
-* The model class can be an `abstract` class or an `interface`
- * JSimpleDB will generate a concrete subclass that overrides/implements the declared bean property methods at runtime
+  * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
+* The model class can be a normal POJO, or an `abstract` class or an `interface`
+  * JSimpleDB will generate a concrete subclass that overrides/implements the declared bean property methods at runtime
 * `Person` is also declared to implement the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
- * This makes life easier, but there is no requirement that the model class extend or implement anything
- * JSimpleDB ensures generated subclasses always implement <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
+  * This makes life easier, but there is no requirement that the model class extend or implement anything
+  * JSimpleDB ensures generated subclasses always implement <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
 
 ## More Examples
 
