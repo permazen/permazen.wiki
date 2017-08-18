@@ -89,7 +89,7 @@ final JSimpleDB jdb = new JSimpleDBFactory()
   .setDatabase(new Database(new XMLKVDatabase(new File("/tmp/jsimpledb.xml"))))
   .setSchemaVersion(-1)
   .setModelClasses(MyClass1.class, MyClass2.class, ... )
-  .newJSimpleDB();</code>
+  .newJSimpleDB();
 ```
 
 ## Creating Transactions
@@ -103,6 +103,7 @@ Once you have a `JSimpleDB` instance, you can create and commit transactions:
         // Do work here ...
         tx.commit();
     } finally {
+        tx.rollback();        // this is always safe to invoke, even if commit() succeeded
         JTransaction.setCurrent(null);
     }
 ```
@@ -116,9 +117,22 @@ When using the Spring transaction manager, this can be simplified:
     }
 ```
 
-Like most databases, the underlying key/value store is allowed to throw an exception if it detects a deadlock or unresolvable lock conflict. In the case of `JSimpleDB`, the exception thrown is a `RetryTransactionException`; the JSimpleDB Spring transaction manager converts this into a `PessimisticLockingFailureException`.
+## Retrying Transactions
 
-In these situations the transaction should be retried. The [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
+Most databases will throw an exception if they detect a deadlock or unresolvable lock conflict. For example, MySQL users may be familiar with this error message: "Deadlock found when trying to get lock; try restarting transaction".
+
+In these cases, the user is expected to retry the transaction. This has a few of important implications:
+
+  * For some databases (e.g., distributed ones) a retry exception thrown from <code>commit()</code> may occur even though the transaction was successfully committed
+    * Therefore, transaction operations should be idempotent with respect to the data in the database
+    * In particular, any transaction that adds new data should be able to detect if the data has already been added
+  * If a transaction has any side-effects, such as firing off an email or modifying in-memory object state, they should be performed in a transaction callback so they aren't accidentally duplicated
+    * In JSimpleDB, register a <a href="http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/Transaction.Callback.html"><code>Transaction.Callback</code></a> on the underlying core API transaction available via <a href="http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/Transaction.html"><code>JTransaction.getCurrent().getTransaction()</code></a>
+    * If you're using Spring, you can use the <a href='http://docs.spring.io/spring/docs/current/javadoc-api/index.html?org/springframework/transaction/support/TransactionSynchronizationManager.html'><code>TransactionSynchronizationManager</code></a>
+
+In the case of `JSimpleDB`, retryable exceptions from the underlying database are wrapped in `RetryTransactionException`; the JSimpleDB Spring transaction manager converts this into a `PessimisticLockingFailureException`.
+
+For Spring users, the [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
 
 ```java
     @RetryTransaction 
@@ -129,8 +143,6 @@ In these situations the transaction should be retried. The [DellRoad Stuff](http
 ```
 
 Also see [Spring Retry](http://docs.spring.io/spring-batch/trunk/reference/html/retry.html) which does the same thing.
-
-Note that for some underlying key/value databases (especially clustered ones), a `RetryTransactionException` does not necessarily imply that the transaction actually failed.
 
 ## Hello World
 
@@ -298,5 +310,5 @@ To use [RocksDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?
     final RocksDBKVDatabase rocksdb = new RocksDBKVDatabase();
     rocksdb.setKVStore(kvstore);
     rocksdb.start();
-    final Database coreDb = new Database(rocksdb);</code>
+    final Database coreDb = new Database(rocksdb);
 ```
