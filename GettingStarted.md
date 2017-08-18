@@ -155,6 +155,7 @@ import java.util.Collections;
 import java.util.NavigableSet;
 import java.util.NavigableMap;
 import java.util.Set;
+import java.util.stream.Stream;
  
 import org.jsimpledb.JObject;
 import org.jsimpledb.JSimpleDB;
@@ -162,110 +163,140 @@ import org.jsimpledb.JSimpleDBFactory;
 import org.jsimpledb.JTransaction;
 import org.jsimpledb.ValidationMode;
 import org.jsimpledb.annotation.JSimpleClass;
+import org.jsimpledb.annotation.JField;
 import org.jsimpledb.core.Database;
+import org.jsimpledb.kv.RetryTransactionException;
 import org.jsimpledb.kv.simple.XMLKVDatabase;
  
 public class JSimpleDBExample {
- 
+    
     public static void main(String[] args) throws Exception {
- 
+        
         // Create database
         final JSimpleDB jdb = new JSimpleDBFactory()
           .setDatabase(new Database(new XMLKVDatabase(new File("jsimpledb.xml"))))
           .setSchemaVersion(-1)
           .setModelClasses(Person.class)
           .newJSimpleDB();
- 
+        
         // Write to database
-        JTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
-        JTransaction.setCurrent(jtx);
-        try {
- 
-            System.out.println("Writing database...");
- 
+        doInTransaction(jdb, () -> {
+            
+            System.out.println("\n*** Writing database...");
+            
             Person fred = Person.create();
             Person joe = Person.create();
             Person sally = Person.create();
- 
+            
             fred.setName("Fred");
             fred.setAge(25);
- 
+            
             joe.setName("Joe");
             joe.setAge(35);
- 
+            
             sally.setName("Sally");
             sally.setAge(45);
- 
+            
             fred.getFriends().add(joe);
             fred.getFriends().add(sally);
- 
+            
             joe.getFriends().add(sally);
- 
+            
             sally.getFriends().add(fred);
- 
-            jtx.commit();
-        } finally {
-            JTransaction.setCurrent(null);
-        }
- 
+        });
+        
         // Read from database
-        jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
-        JTransaction.setCurrent(jtx);
-        try {
- 
-            System.out.println("Reading database...");
- 
-            for (Person person : Person.getAll())
-                System.out.println(person);
- 
-            jtx.rollback();
-        } finally {
-            JTransaction.setCurrent(null);
+        doInTransaction(jdb, () -> {
+            
+            System.out.println("\n*** Showing all people...");
+            Person.getAll().forEach(System.out::println);
+            
+            System.out.println("\n*** Showing people older than Joe...");
+            Person joe = Person.getAll().stream()
+              .filter(p -> p.getName().equals("Joe"))
+              .findAny()
+              .get();
+            joe.getPeopleOlderThan().forEach(System.out::println);
+        });
+    }
+    
+    public static void doInTransaction(JSimpleDB jdb, Runnable action) {
+        int numTries = 0;
+        while (true) {
+            final JTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
+            JTransaction.setCurrent(jtx);
+            try {
+                action.run();
+                jtx.commit();
+                return;
+            } catch (RetryTransactionException e) {
+                if (numTries++ == 3)
+                    throw e;
+                continue;
+            } finally {
+                jtx.rollback();
+                JTransaction.setCurrent(null);
+            }
         }
     }
- 
+    
 // Model Classes
- 
+    
     @JSimpleClass
     public abstract static class Person implements JObject {
- 
+        
         // My age
+        @JField(indexed = true)
         public abstract int getAge();
         public abstract void setAge(int age);
- 
+        
         // My name
         public abstract String getName();
         public abstract void setName(String name);
- 
+        
         // My friends
-        public abstract Set<Person> getFriends();
- 
+        public abstract NavigableSet<Person> getFriends();
+        
         // Inverse of friends
-        public Set<Person> getFriendsToMe() {
-            Set<Person> set = this.getTransaction().queryIndex(
-              Person.class, "friends.element", Person.class).asMap().get(this);
-            return set != null ? set : Collections.<Person>emptySet();
+        public NavigableSet<Person> getFriendsToMe() {
+            return this.findReferring(Person.class, "friends.element");
         }
- 
+        
+        // Query index on "age" field
+        public NavigableMap<Integer, NavigableSet<Person>> queryByAge() {
+            return this.getTransaction().queryIndex(Person.class, "age", Integer.class).asMap();
+        }
+        
+        // Get everyone older than me
+        public Stream<Person> getPeopleOlderThan() {
+            return this.queryByAge()
+             .tailMap(this.getAge(), false)
+             .values()
+             .stream()
+             .flatMap(NavigableSet::stream);
+        }
+        
         @Override
         public String toString() {
             final StringBuilder buf = new StringBuilder();
             buf.append("Person (id " + this.getObjId() + ")\n");
             buf.append("  Name: " + this.getName() + "\n");
             buf.append("  Age: " + this.getAge() + "\n");
-            buf.append("  ->Friends of " + this.getName() + ":\n");
+            buf.append("  ->Friends of " + this.getName() + ":");
             for (Person friend : this.getFriends())
-                buf.append("    " + friend.getName() + "\n");
-            buf.append("  <-Friends with " + this.getName() + ":\n");
+                buf.append(" " + friend.getName());
+            buf.append("\n");
+            buf.append("  <-Friends with " + this.getName() + ":");
             for (Person reverseFriend : this.getFriendsToMe())
-                buf.append("    " + reverseFriend.getName() + "\n");
+                buf.append(" " + reverseFriend.getName());
+            buf.append("\n");
             return buf.toString().trim();
         }
- 
+        
         public static Person create() {
             return JTransaction.getCurrent().create(Person.class);
         }
- 
+        
         public static NavigableSet<Person> getAll() {
             return JTransaction.getCurrent().getAll(Person.class);
         }
@@ -275,31 +306,32 @@ public class JSimpleDBExample {
 
 and sample output:
 ```
-Writing database...
-Reading database...
-Person (id fcc572e098b9b256)
-  Name: Joe
-  Age: 35
-  ->Friends of Joe:
-    Sally
-  <-Friends with Joe:
-    Fred
-Person (id fcc572b4739d0e5e)
-  Name: Sally
-  Age: 45
-  ->Friends of Sally:
-    Fred
-  <-Friends with Sally:
-    Joe
-    Fred
-Person (id fcc57229bf773c29)
+
+*** Writing database...
+
+*** Showing all people...
+Person (id fcc57255a32df6b7)
   Name: Fred
   Age: 25
-  ->Friends of Fred:
-    Joe
-    Sally
-  <-Friends with Fred:
-    Sally
+  ->Friends of Fred: Sally Joe
+  <-Friends with Fred: Sally
+Person (id fcc57255e47ea083)
+  Name: Sally
+  Age: 45
+  ->Friends of Sally: Fred
+  <-Friends with Sally: Fred Joe
+Person (id fcc572ee14715ff0)
+  Name: Joe
+  Age: 35
+  ->Friends of Joe: Sally
+  <-Friends with Joe: Fred
+
+*** Showing people older than Joe...
+Person (id fcc57255e47ea083)
+  Name: Sally
+  Age: 45
+  ->Friends of Sally: Fred
+  <-Friends with Sally: Fred Joe
 ```
 
 To use [RocksDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
