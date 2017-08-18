@@ -1,3 +1,23 @@
+## The Big Picture
+
+First, here's a high level view of what's required to get JSimpleDB up and running.
+
+**Define your model classes**
+
+Model classes are normal Java interfaces, abstract classes, or POJO's with the `@JSimpleClass` annotation.
+
+Database fields are automatically created for any abstract getter methods. To include a non-abstract method, or to override the default configuration for a field (e.g., to index it), add the `@JField` annotation.
+
+**Choose a key/value Store**
+
+The key/value layer is completely independent of the higher layers. Instances must be `start()`ed before use and should be `stop()`ed when you're done.
+
+**Construct a `JSimpleDB` instance**
+
+See example below for how to use `JSimpleDBFactory` to specify your key/value store, model classes, and other options.
+
+**Open some transactions and get to work!**
+
 ## Demonstration
 
 To see a simple JSimpleDB database in action, download the JSimpleDB distribution ZIP file:
@@ -172,9 +192,13 @@ public class JSimpleDBExample {
     
     public static void main(String[] args) throws Exception {
         
-        // Create database
+        // Create and start underlying database
+        final XMLKVDatabase kvdb = new XMLKVDatabase(new File("jsimpledb.xml"));
+        kvdb.start();
+        
+        // Create core API and JSimpleDB databases on top of it
         final JSimpleDB jdb = new JSimpleDBFactory()
-          .setDatabase(new Database(new XMLKVDatabase(new File("jsimpledb.xml"))))
+          .setDatabase(new Database(kvdb))
           .setSchemaVersion(-1)
           .setModelClasses(Person.class)
           .newJSimpleDB();
@@ -218,6 +242,9 @@ public class JSimpleDBExample {
               .get();
             joe.getPeopleOlderThan().forEach(System.out::println);
         });
+        
+        // Stop underlying database
+        kvdb.stop();
     }
     
     public static void doInTransaction(JSimpleDB jdb, Runnable action) {
@@ -306,6 +333,7 @@ public class JSimpleDBExample {
 
 and sample output:
 ```
+INFO: file `jsimpledb.xml' not found and no initial content is configured; creating new, empty database
 
 *** Writing database...
 
