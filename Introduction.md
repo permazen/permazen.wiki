@@ -467,6 +467,8 @@ Since we have a `NavigableSet<Person>`, you may be wondering what sort order app
 
 Object ID's include an encoding of the object's type (i.e., Java model class) as a prefix. Therefore, objects of the same type sort together.
 
+One final note: **reference fields are always indexed**; you don't need to specify this explicitly.
+
 #### Complex Field Indexes
 
 You can also index complex fields, by indexing the `element` sub-field of a `Set` or `List`, or the `key` or `value` sub-field of a `Map`. For example:
