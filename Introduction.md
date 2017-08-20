@@ -297,6 +297,35 @@ All objects have an internal 64-bit object ID which is represented by the <a hre
 
 The `getJObject()` method simply returns a `Person` object with the specified object ID without checking whether the `Person` actually exists in the transaction; use `exists()` for that.
 
+To query by index, use `JTransaction.queryIndex()`, specifying the type of value you're looking for (this may be narrower that what is actually indexed), and the name and type of the indexed field:
+
+```java
+    @JField(indexed = true)
+    public abstract String getLastName();
+    public abstract void setLastName(String lastName);
+
+    public static NavigableSet<Person> findByLastName(String lastName) {
+        final NavigableSet<Person> peopleWithName
+          = JTransaction.queryIndex(Person.class, "lastName", String.class).asMap().get(lastName);
+        return peopleWithName != null ? peopleWithName : Collections.emptyNavigableSet();
+    }
+```
+
+For primitive field types, use the wrapper type:
+
+```java
+    @JField(indexed = true)
+    public abstract int getAge();
+    public abstract void setAge(int age);
+
+    public static Stream<Person> findOlderThan(int age) {
+        return JTransaction.queryIndex(Person.class, "age", Integer.class).asMap()
+          .tailMap(age, false).values().stream().flatMap(NavigableSet::stream);
+    }
+```
+
+For composite indexes, `JTransaction.queryCompositeIndex()` performs the lookup.
+
 ### Object Lifecycle
 
 To create a `Person`, invoke `create()` on a <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
