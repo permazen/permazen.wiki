@@ -128,6 +128,8 @@ Once you have a `JSimpleDB` instance, you can create and commit transactions:
     }
 ```
 
+Transactions should always be either `commit()`ed or `rollback()`ed, otherwise you create a resource leak (exactly what "resource" is leaked is a function of the underlying key/value database). The simplest way to ensure this is by using `try { ... } finally { ... }` as shown above.
+
 When using the Spring transaction manager, this can be simplified:
 
 ```java
