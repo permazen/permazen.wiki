@@ -4,9 +4,9 @@ Here's a quick comparison between JSimpleDB and JPA, the most common Java persis
 
 | **Feature/Issue** | **JPA** | **JSimpleDB** |
 |:------------------|:--------|:--------------|
-| Maturity level    | Mature; since 2006 | New; since 2014 |
+| Maturity level    | Mature; since 2006 | Adolescent; since 2014 |
 | Underlying database | SQL only | Any key/value store (including SQL) |
-| Query language    | JPQL, SQL, Criteria | None; use regular Java |
+| Query language    | JPQL, SQL, Criteria | None; just use regular Java |
 | Compile-time type safety | Only with Criteria | Always        |
 | Configuration     | Java Annotations + XML | Java Annotations |
 | Number of annotation classes | 89      | 12            |
@@ -17,6 +17,8 @@ Here's a quick comparison between JSimpleDB and JPA, the most common Java persis
 | Collection types  | Sets, lists, maps | Sets, lists, maps |
 | Lockless counter type | Not supported | Supported (if key/value does) |
 | Snapshot Transactions | Partial/implicit | Supported     |
+| Offline data is queryable | Not supported | Supported     |
+| Efficient mutable snapshots | Not supported | Supported     |
 | Uniqueness constraint exclusions | No | Supported     |
 | Transactional validation | No | Supported     |
 | Forward cascades | Supported | Supported |
@@ -46,7 +48,7 @@ If your application is written in Java, and you need to persist data onto disk, 
 
 So it's instructive to compare persistence layers by looking at these inherent problems and how the various layers address them.
 
-Note that JPA does a great job solving the problem it's designed to solve: allow Java object-oriented access to an underlying SQL database. However, what's not always obvious until you are deep in the weeds trying to debug some hairy problem are the sacrifices JPA makes because it is based on SQL. When you free a persistence layer from that requirement, as JSimpleDB is, the experience at the Java level can be greatly simplified and improved at the same time.
+Note that JPA does a great job solving the problem it's designed to solve: allow Java object-oriented access to an underlying SQL database. However, what's not always obvious until you are deep in the weeds trying to debug some hairy problem are the sacrifices JPA makes because it is based on SQL. When you free a persistence layer from that requirement, as JSimpleDB is, the experience at the Java level becomes not only simpler but more capable at the same time.
 
 ## Problem #1: Transactions
 
@@ -55,6 +57,8 @@ Transactions allow developers to think rationally about how their code is functi
 Typically, transaction management is handled by a separate layer (e.g., Spring) and transactions are exposed to the application through an implicit association of a transaction with the current thread. Commit errors convert into exceptions, and conversely exceptions within a transaction (ususally) result in an automatic transaction rollback.
 
 This is an area where both JPA and JSimpleDB take the same approach; there is little overall difference between the two persistence layers with respect to transaction handling.
+
+JSimpleDB does provide a single, uniform exception type for retryable exceptions, whereas with JPA you get whatever the underlying JDBC driver happens to throw.
 
 ## Problem #2: Data Access
 
