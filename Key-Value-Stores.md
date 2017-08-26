@@ -1,0 +1,81 @@
+## Overview
+
+JSimpleDB includes a well-defined **key/value database** API along with several implementations based on existing technologies. This page describes the API generally and discusses the provided implementations.
+
+Click on the hyperlinks to view API Javadocs.
+
+## Overview of Key/Value API
+
+The key/value API defines these concepts:
+
+### KVStore
+
+A [`KVStore`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVStore.html) is just a map with `byte[]` keys and values. The map is _sorted_, meaning it's efficient to find the next or previous key, and keys iterate in either direction in unsigned lexicographical order. In other words, underneath the covers is some kind of balanced tree data structure (not just a simple hash table).
+
+In some cases a `KVStore` may be read-only. Such a `KVStore` can be wrapped in a [`MutableView`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/mvcc/MutableView.html) to make it mutable. The `MutableView` will simply record all of the mutations applied. Then later, you can grab the saved-up mutations and apply them somewhere else, serialize them to send over the network, or whatever.
+
+### AtomicKVStore
+
+An [`AtomicKVStore`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/mvcc/AtomicKVStore.html) is a read-only `KVStore` that, in addition, supports atomic "snapshots" and atomic application of batched mutations. This API closely follows that provided by [log-structured](https://en.wikipedia.org/wiki/Log-structured_merge-tree) stores like LevelDB and RocksDB.
+
+### KVDatabase and KVTransaction
+
+A [`KVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html) is a key/value database. This API is very simple; the only useful thing you can do with it is create a [`KVTransaction`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/KVTransaction.html).
+
+A `KVTransaction` is just a `KVStore` that provides the transaction's view into the key/value database, plus a few additional methods like `commit()` and `rollback()`.
+
+Some types of `KVTransaction`s also support creating *key watches* via `watchKey()`. This basically sets up a "trigger" that outlives the original transaction and fires later when some other transaction commits a change to the specified key. Especially in clustered databases, it's a convenient way to wakeup threads on remote nodes.
+
+### KVTransaction Semantics
+
+In general, the precise semantics (e.g., whether ACID-compliant) of a `KVTransaction` are derived from the underlying technology. In order to support a wide variety of technologies, there are a couple of subtleties built-in to the `KVTransaction` API you should be aware of.
+
+First, virtually every database technology that supports concurrent transactions has notions of lock timeouts and/or optimistic lock failures. This broad category includes any condition where the database cannot allow a transaction to proceed because doing so would violate some guarantee such as consistency or isolation.
+
+Because these errors happen randomly depending on what other activity happens to be occurring, they are considered transient conditions, and the appropriate response is to simply start the transaction over from the beginning and retry.
+
+In JSimpleDB, retryable errors appear as [`RetryTransactionException`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/RetryTransactionException.html)'s. You can handle these manually yourself in a retry loop, or for Spring users, the [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
+
+```java
+    @RetryTransaction
+    @Transactional
+    public void doSomething() {
+        // Do work here ...
+    }
+```
+
+Also see [Spring Retry](http://docs.spring.io/spring-batch/trunk/reference/html/retry.html) which does the same thing.
+
+For some key/value databases, a `RetryTransactionException` thrown by `commit()` does not imply that the transaction did not actually get committed. Consider for example a clustered database where the network fails at just the right moment, such that the local node cannot know for sure whether the other nodes "got the message". Because of the uncertainty, the local node is forced to throw the exception.
+
+This fact has an important implication: transactions should be written to be _idempotent_ in case a committed transaction is retried.
+
+Secondly, for some key/value databases, the data seen in a transaction is not guaranteed to be valid unless the transaction is committed - _even for read-only transactions_. This is typical for databases that are clustered over multiple machines such as Raft and Google Spanner (see below).
+
+### MVCC Databases
+
+JSimpleDB includes [support](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/mvcc/SnapshotKVDatabase.html) for converting any `AtomicKVStore` into a full-fledged transactional `KVdatabase`, using a straightforward MVCC versioning scheme that provides linearizable semantics. As you might guess, this involves creating transactions by taking atomic snapshots and wrapping them in `MutableView`'s, applying the batched mutations on transaction `commit()`, and performing conflict resolution to ensure consistency (see [`Reads`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/mvcc/Reads.html) and [`Writes`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/mvcc/Writes.html)).
+
+## `KVDatabase` Implementations
+
+JSimpleDB includes the following key/value implementations and support modules. Feel free to contribute, or write your own!
+
+| **Module** | **Class** | **Technology** | **Description** |
+|:------------------|:------------------|:--------|:--------------|
+| `kv-array`   | [`ArrayKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html) | MVCC using [`AtomicArrayKVStore`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/array/AtomicArrayKVStore.html) | `ArrayKVStore` is a read-only `KVStore` implementation based on a straightforward linear array of keys and values. [`AtomicArrayKVStore`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/array/AtomicArrayKVStore.html) adds a write-ahead log and a background compaction thread. This is a good choice for a simple application that is not write-intensive and does not need to store a lot of data. Key and value data must not exceed 2GB (each separately). Supports key watches, mutable snapshots, and hot-copy backups.    |
+| `kv-bdb`    | [`BDBKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/bdb/BDBKVDatabase.html) | [Berkeley DB Java Edition](http://www.oracle.com/technetwork/database/berkeleydb/overview/index-093405.html) | Straightforward implementation using BDB. Relatively frequent locking conflicts tend to generate a lot of `RetryTransactionException`s. |
+| `kv-caching`    | [`CachingKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/caching/CachingKVDatabase.html) | Background threads | A caching and pre-fetching layer for key/value databases that have high latency. Useful with SQL-based databases when the database is located remotely over the network. |
+| `kv-cockroach`    | [`CockroachKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/cockroach/CockroachKVDatabase.html) | [CockroachDB](https://www.cockroachlabs.com/) | Straightforward SQL-style implementation on top of CockroachDB |
+| `kv-fdb`   | [`FoundationKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html) | [FoundationDB](https://en.wikipedia.org/wiki/FoundationDB) | FoundationDB was cool, and this used to work, but FoundationDB but no longer exists. Included for historical amusement.|
+| `kv-leveldb`    | [`LevelDBKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html) | [Port](https://github.com/archiecobbs/leveldb) of [LevelDB](https://github.com/google/leveldb) to Java | Works but not heavily tested or highly maintained. Could use some love. |
+| `kv-mssql`    | [`MSSQLKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/mssql/MSSQLKVDatabase.html) | [Microsoft SQL Server](https://en.wikipedia.org/wiki/Microsoft_SQL_Server) | SQL-style implementation on top of Microsoft SQL Server |
+| `kv-mysql`    | [`MySQLKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/mysql/MySQLKVDatabase.html) | [MySQL](https://www.mysql.com/) | SQL-style implementation on top of MySQL |
+| `kv-raft`    | [`RaftKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html) | [Raft Consensus Algorithm](https://raft.github.io/) expanded into a key/value database | Fully linearizable ACID-compliant distributed database that tolerates failure of up to half of the nodes in the cluster. This database is in production as part of a mission-critical commercial application and has been heavily tested. Requires an `AtomicKVStore` for storing local node state. Supports key watches, mutable snapshots, and dynamically adding/removing nodes. |
+| `kv-raft`    | [`FallbackKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/raft/fallback/FallbackKVDatabase.html) | `RaftKVDatabase` | Adds a "standalone mode" option to `RaftKVDatabase`, where if a node is disconnected from the majority is can continue to function using its own private copy of the database. Merge hooks are provided to allow the application to reconcile itself when the majority is available again. |
+| `kv-rocksdb`    | [`RocksDBKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html) | [RocksDB](http://rocksdb.org/)'s [Java API](https://github.com/facebook/rocksdb/tree/master/java/src/main/java/org/rocksdb) | Works but not heavily tested or highly maintained. Could use some love. |
+| `kv-simple`    | [`SimpleKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html) | In-memory `TreeMap` | Memory-only implementation. Supports concurrent transactions via a straightforward shared/exclusive range locking scheme. |
+| `kv-simple`    | [`XMLKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html) | In-memory `TreeMap` backed by a flat XML file | A `SimpleKVDatabase` that persists the entire data to a flat file after each commit. |
+| `kv-spanner`    | [`SpannerKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/spanner/SpannerKVDatabase.html) | [Google Spanner](https://cloud.google.com/spanner/) | Spanner provides an `AtomicKVStore` type of API, but with the additional feature that Google does the conflict resolution for you when applying mutations. `SpannerKVDatabase` is a straightforward MVCC-style implementation on top of this. Recommended to also use a `CachingKVDatabase` layer. |
+| `kv-sql`    | [`SQLKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/sql/SQLKVDatabase.html) | SQL/JDBC | Support class for SQL databases. Defines a single table with `key` and `value` binary columns. `MySQLKVDatabase, `MSSQLKVDatabase`, `SQLiteKVDatabase, and `CockroachKVDatabase` are subclasses of `SQLKVDatabase`. |
+| `kv-sqlite`    | [`SQLiteKVDatabase`](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/sqlite/SQLiteKVDatabase.html) | [JDBC Wrapper](https://github.com/xerial/sqlite-jdbc) for [SQLite](http://sqlite.org/)  | Straightforward SQL-style implementation on top of the popular SQLite database. Good choice if you want a simple but mainstream solution. |
+
