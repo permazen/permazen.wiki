@@ -689,7 +689,19 @@ Unlike in JPA, where detached objects are just plain objects, a snapshot transac
 
 Snapshot transactions make a perfect foundation for user interface presentation models. You can create multiple independent snapshot transactions if needed and keep them around as long as you like. The only thing you can't do with a snapshot transaction is `commit()` it.
 
-Snapshot transactions are also easy to serialize, send to a remote host, and deserialize (it's just a bunch of key/value pairs). The recipient gets an object-level view of the data, can then query indexes, etc. And if the sender and recipient are running different versions of the application, the normal JSimpleDB schema update semantics automatically handle upgrades.
+#### Copying Data to/from Snapshot Transactions
+
+As mentioned above, the `JObject.copyIn()` and `JObject.copyOut()` methods can be used to copy individual objects between transactions. However, you often need to copy multiple objects related to each other by references.
+
+The easy way to do that is using defined **copy cascades**. In short, you can configure any reference to be part of one or more defined copy cascades. The methods `JObject.cascadeCopyIn()` and `JObject.cascadeCopyOut()` can then be used to copy not only the target object, but all objects reachable through the specified cascade. Cascades can flow throw reference fields in either the forward or reverse direction, and reference cycles are handled properly.
+
+Copy cascades are described in detail in the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/annotation/JField.html'>`@JField`</a> Javadoc.
+
+#### Serializing Data using Snapshot Transactions
+
+Snapshot transactions are also easy to serialize, send to a remote host, and deserialize (they are just a bunch of key/value pairs). The recipient gets an object-level view of the data, can then query indexes, etc. And if the sender and recipient are running different versions of the application, the normal JSimpleDB schema update semantics automatically handle upgrades.
+
+The <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/util/KeyListEncoder.html'>`KeyListEncoder`</a> class has <code>`readPairs()</code> and <code>`writePairs()</code> methods for (de)serializing a key/value store. Also see the <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/spring/package-summary.html'>`org.jsimpledb.spring`</a> package for various Spring `MessageConverter` implementations.
 
 ### Storage IDs
 
