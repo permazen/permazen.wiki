@@ -27,9 +27,9 @@ To see a simple JSimpleDB database in action, download the JSimpleDB distributio
 
 The distribution ZIP file includes a simple example database containing objects in the solar system. The JSimpleDB command line interface (CLI) and automatic graphical user interface (GUI) tools will auto-detect the presence of the demonstration database in the current directory on startup when no other configuration is specified.
 
-The `demo-classes/` subdirectory contains the Java model classes used to create the example database. The database and GUI are entirely configured from the handful of annotations on these classes. Note that you are free to put these annotations anywhere in the type hierarchy (see for example <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?src-html/org/jsimpledb/demo/Body.html'><code>Body.java</code></a> and <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?src-html/org/jsimpledb/demo/AbstractBody.html'><code>AbstractBody.java</code></a>).
+The `demo-classes/` subdirectory contains the Java model classes used to create the example database. The database and GUI are entirely configured from the handful of annotations on these classes. Note that you are free to put these annotations anywhere in the type hierarchy (see for example <a href='http://permazen.github.io/permazen/site/apidocs/index.html?src-html/org/jsimpledb/demo/Body.html'><code>Body.java</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?src-html/org/jsimpledb/demo/AbstractBody.html'><code>AbstractBody.java</code></a>).
 
-The underlying key/value store for the demo database is an <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a> instance. `XMLKVDatabase` is a "toy" key/value store implementation that uses a simple flat XML file format for persisting the key/value pairs. That file is `demo-database.xml` and is included in the distribution.
+The underlying key/value store for the demo database is an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a> instance. `XMLKVDatabase` is a "toy" key/value store implementation that uses a simple flat XML file format for persisting the key/value pairs. That file is `demo-database.xml` and is included in the distribution.
 
 The database was originally loaded using the `load` command in the CLI, which reads files in "object XML" format (in this case, the file was `demo-objs.xml`, also included).
 
@@ -69,7 +69,7 @@ If you are using Spring you can do this all in XML using JSimpleDB's `<jsimpledb
 
 JSimpleDB also provides a Spring `TransactionManager` so you can do all the normal Spring things like `@Transactional`, transaction synchronizations, etc.
 
-Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a>:
+Here's an example of a setup that uses an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a>:
 
 ```xml
 <beans xmlns="http://www.springframework.org/schema/beans"
@@ -80,7 +80,7 @@ Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/
   xmlns:c="http://www.springframework.org/schema/c"
   xsi:schemaLocation="
     http://jsimpledb.googlecode.com/schema/jsimpledb
-      http://archiecobbs.github.io/jsimpledb/src/java/org/jsimpledb/spring/jsimpledb-1.0.xsd
+      http://permazen.github.io/permazen/src/java/org/jsimpledb/spring/jsimpledb-1.0.xsd
     http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
     http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
 
@@ -101,7 +101,7 @@ Here's an example of a setup that uses an <a href='http://archiecobbs.github.io/
 </beans>
 ```
 
-The [JSimpleDBFactory](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/JSimpleDBFactory.html)
+The [JSimpleDBFactory](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JSimpleDBFactory.html)
 class provides a way to configure JSimpleDB in regular Java:
 
 ```java
@@ -149,7 +149,7 @@ In these cases, the user is expected to retry the transaction. This has a few of
     * Therefore, transaction operations should be idempotent with respect to the data in the database
     * In particular, any transaction that adds new data should be able to detect if the data has already been added
   * If a transaction has any side-effects, such as firing off an email or modifying in-memory object state, they should be performed in a transaction callback so they aren't accidentally duplicated
-    * In JSimpleDB, register a <a href="http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/Transaction.Callback.html"><code>Transaction.Callback</code></a> on the underlying core API transaction available via <a href="http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/core/Transaction.html"><code>JTransaction.getCurrent().getTransaction()</code></a>
+    * In JSimpleDB, register a <a href="http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/Transaction.Callback.html"><code>Transaction.Callback</code></a> on the underlying core API transaction available via <a href="http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/Transaction.html"><code>JTransaction.getCurrent().getTransaction()</code></a>
     * If you're using Spring, you can use the <a href='http://docs.spring.io/spring/docs/current/javadoc-api/index.html?org/springframework/transaction/support/TransactionSynchronizationManager.html'><code>TransactionSynchronizationManager</code></a>
 
 In the case of `JSimpleDB`, retryable exceptions from the underlying database are wrapped in `RetryTransactionException`; the JSimpleDB Spring transaction manager converts this into a `PessimisticLockingFailureException`.
@@ -364,7 +364,7 @@ Person (id fcc57255e47ea083)
   <-Friends with Sally: Fred Joe
 ```
 
-To use [RocksDB](http://archiecobbs.github.io/jsimpledb/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
+To use [RocksDB](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
 
 ```java
     final RocksDBAtomicKVStore kvstore = new RocksDBAtomicKVStore();
