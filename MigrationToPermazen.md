@@ -21,7 +21,7 @@ To migrate from JSimpleDB to Permazen:
     * `JSimpleDBTransactionManager` to `PermazenTransactionManager`
 * If you're using `jsimpledb-spring`:
   * Change XML namespace `http://jsimpledb.googlecode.com/schema/jsimpledb` to `http://permazen.io/schema/spring/permazen`
-  * The new XSD is `http://permazen.github.io/permazen-spring/permazen-spring/src/main/resources/io/permazen/spring/permazen-1.0.xsd`
+  * The new XSD is `http://permazen.github.io/permazen-spring/src/main/resources/io/permazen/spring/permazen-1.0.xsd`
   * Change `<jsimpledb:foo>` XML tags to `<permazen:foo>`
   * MessageConverter payload MIME types have changed:
     * `application/x-jsimpledb-kvstore` to `application/x-permazen-kvstore`
