@@ -80,7 +80,7 @@ Here's an example of a setup that uses an <a href='http://permazen.github.io/per
   xmlns:c="http://www.springframework.org/schema/c"
   xsi:schemaLocation="
     http://permazen.io/schema/spring/permazen
-      http://permazen.github.io/permazen-spring/src/main/resources/io/permazen/spring/permazen-1.0.xsd
+      http://permazen.github.io/permazen/permazen-spring/src/main/resources/io/permazen/spring/permazen-1.0.xsd
     http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
     http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
 
