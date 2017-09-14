@@ -7,42 +7,42 @@ toc::[]
 Architecture
 ~~~~~~~~~~~~
 
-[[is-jsimpledb-a-database]]
-Is JSimpleDB a database?
-^^^^^^^^^^^^^^^^^^^^^^^^
+[[is-permazen-a-database]]
+Is Permazen a database?
+^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB is a _persistence layer_ that sits between your Java
+Permazen is a _persistence layer_ that sits between your Java
 application and some other, underlying key/value database. The
 underlying database is responsible for providing transactions and
-durably storing information. JSimpleDB provides all of the remaining
+durably storing information. Permazen provides all of the remaining
 features you expect from a "database" and more, including indexes, a
 command line tool, auto-generated Vaadin GUI, etc.
 
-With this design JSimpleDB can make persistence simple, natural, and
+With this design Permazen can make persistence simple, natural, and
 completely type safe for a Java application, without sacrificing
 scalability or practical convenience.
 
 Almost every database in existence is, at its heart, just some form of
-key/value store. JSimpleDB let's the database do what it's really good
+key/value store. Permazen let's the database do what it's really good
 at - storing key/value pairs - and takes over from there with the goal
 of providing an optimal experience Java programmers.
 
-Having said that, JSimpleDB also provides several key/value store
+Having said that, Permazen also provides several key/value store
 implementations.
 
-[[what-does-the-overall-design-of-jsimpledb-look-like]]
-What does the overall design of JSimpleDB look like?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[[what-does-the-overall-design-of-permazen-look-like]]
+What does the overall design of Permazen look like?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB is has these layers (from top to bottom):
+Permazen is has these layers (from top to bottom):
 
-* The *Java model* (or **JSimpleDB**) layer
+* The *Java model* (or **Permazen**) layer
 * The *core API* layer
 * The *key/value store API* layer
 
 At the bottom layer is a simple `byte[]` array *key/value* database.
 Transactions are supported at this layer and several implementations are included;
-see http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/package-summary.html[org.jsimpledb.kv]
+see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/package-summary.html[io.permazen.kv]
 and sub-packages.
 
 On top of that sits the *core API* layer, which provides a rigourous
@@ -51,16 +51,16 @@ simple fields of any atomic Java type, as well as list, set, and
 map complex fields, tightly controlled schema versioning, simple
 and composite indexes, and lifecycle and change notifications.  It
 is not Java-specific or explicitly object-oriented. The core API
-is provided via the http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/Database.html[Database] class.
+is provided via the http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/Database.html[Database] class.
 
-The *Java model* or *JSimpleDB* layer is a Java-centric, type safe, object-oriented persistence layer for
+The *Java model* layer is a Java-centric, type safe, object-oriented persistence layer for
 Java applications. It sits on top of the core API layer
 and provides a fully type-safe, Java-centric view of a core API database.
 All data access is through user-supplied Java model classes.
 Database types and fields, as well as listener methods,
 are all inferred from a simple set of Java annotations.
 This layer also provides automatic incremental JSR 303 validation.
-The http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JSimpleDB.html[JSimpleDB]
+The http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/Permazen.html[Permazen]
 class represents an instance of the top layer.
 
 This top layer is what Java programmers normally deal with. It's
@@ -88,7 +88,7 @@ declared by a Java interface, and then query the index for objects having
 any type that implements the interface.
 
 All core API fields have a strictly well-defined type, sort ordering,
-and serialized encoding as `byte[]` values (see http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/FieldType.html[FieldType]).
+and serialized encoding as `byte[]` values (see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/FieldType.html[FieldType]).
 Along with "atomic" field types, the core API includes support for a few special
 field types, including reference types (i.e., "pointers"), identifier
 list "enum" types, lock-free counter types. The core API also supports
@@ -115,30 +115,30 @@ structure.
 Although written in Java, there's nothing inherently Java specific about
 the core API layer. The "objects" in the core API layer are just data
 structures: there is no explicit notion of class, inheritance, or
-methods (it is the job of the JSimpleDB layer to perform that mapping).
+methods (it is the job of the Permazen layer to perform that mapping).
 
-*JSimpleDB Layer*
+*Java Layer*
 
-The *JSimpleDB* layer sits on top of the core API layer. It provides the
+The *Java* layer sits on top of the core API layer. It provides the
 developer-friendly, Java-centric view of the core API layer. You
-normally only need to deal with the JSimpleDB layer.
+normally only need to deal with the Permazen layer.
 
-At the JSimpleDB layer, the "schema" is implicitly defined by your
-**Java model classes**, which are identified by the `@JSimpleClass`
+At the Java layer, the "schema" is implicitly defined by your
+**Java model classes**, which are identified by the `@PermazenType`
 annotation. To restate that: your set of Java model classes *is* your
-JSimpleDB schema; there is no separate schema "configuration" required.
-Under the covers of course, the JSimpleDB layer generates an appropriate
+Permazen schema; there is no separate schema "configuration" required.
+Under the covers of course, the Permazen layer generates an appropriate
 core API schema from your model classes and provides this to the core
 API layer.
 
-The JSimpleDB layer also does any necessary translation of core API
+The Java layer also does any necessary translation of core API
 values. For example, in the core API layer a "reference" is described by
-a 64-bit object identifier (see http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/ObjId.html[ObjId]),
-whereas in the JSimpleDB layer a reference is a Java model object.
+a 64-bit object identifier (see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/ObjId.html[ObjId]),
+whereas in the Java layer a reference is a Java model object.
 
-[[why-is-the-core-api-layer-jsimpledb-layer-split-important]]
-Why is the core API layer / JSimpleDB layer split important?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[[why-is-the-core-api-layer-java-layer-split-important]]
+Why is the core API layer / Java layer split important?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 First, it allows complete flexibility in your Java model classes, while
 still providing well-defined semantics, strict type safety, and easy
@@ -150,8 +150,8 @@ any "object orientedness", i.e., without the possibility of any Java
 model class methods being invoked as listeners or whatever. The core API
 lets you do this.
 
-The JSimpleDB command line interface (CLI) utility also supports this
-notion: it can run in either core API mode or JSimpleDB mode.
+The Permazen command line interface (CLI) utility also supports this
+notion: it can run in either core API mode or Java mode (aka. "Permazen" mode).
 
 [[fields-and-types]]
 Fields and Types
@@ -161,7 +161,7 @@ Fields and Types
 What simple types are supported?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB supports the following simple types out of the box:
+Permazen supports the following simple types out of the box:
 
 * Primitive types
 * Primitive wrapper types
@@ -179,19 +179,19 @@ JSimpleDB supports the following simple types out of the box:
 Can I create my own simple types?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Yes, by writing a class that subclasses http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/FieldType.html[FieldType], annotating it with `@JFieldType`, and putting in on the classpath.
+Yes, by writing a class that subclasses http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/FieldType.html[FieldType], annotating it with `@JFieldType`, and putting in on the classpath.
 
 An easy way to create a custom type for any type that can be encoded as
 a `String` is to pass an appropriate `Converter<T, String>` to a new
-instance of http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/StringEncodedType.html[StringEncodedType]. Database equality and sort order then derives from
+instance of http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/StringEncodedType.html[StringEncodedType]. Database equality and sort order then derives from
 the string representation.
 
 [[how-are-enum-values-stored]]
 How are `Enum` values stored?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In the core API layer, `Enum` values are represented by http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/EnumValue.html[EnumValue]
-objects which serialize (usually) into a single byte. In the JSimpleDB layer, they are represented by instances of
+In the core API layer, `Enum` values are represented by http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/EnumValue.html[EnumValue]
+objects which serialize (usually) into a single byte. In the Permazen layer, they are represented by instances of
 the appropriate `Enum` Java model class.
 
 At the core layer, two enum types are considered equivalent if and only
@@ -202,18 +202,18 @@ schema change, because the field's type has effectively changed.
 
 By default, when a field's type changes during a schema change, the field
 is reset to its default value (which is `null` for non-primitive types).
-However, you have the option of telling JSimpleDB to automatically map
+However, you have the option of telling Permazen to automatically map
 the old `Enum` value to the new `Enum` type if its identifier still exists.
 
 This is part of a more general mechanism for automatic conversion of
 field values when a field's type changes during a schema upgrade; see
-http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]
+http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html[@JField.upgradeConversion()]
 for details. In short, your options are: reset the field or try to
 automatically convert it.
 
 Or for complete control, provide an
 `@OnVersionChange` method to map between the old and new field values.
-JSimpleDB will supply the old `Enum` field values as `EnumValue`
+Permazen will supply the old `Enum` field values as `EnumValue`
 objects, which are just an `int`, `String` pair.
 
 Here's an example showing an original model class:
@@ -221,7 +221,7 @@ Here's an example showing an original model class:
 [source,java]
 ----
 // Schema version #1
-@JSimpleClass
+@PermazenType
 public abstract class Vehicle {
   public enum Color {
     RED,
@@ -240,7 +240,7 @@ and a new model class with the renamed field and schema "fixup":
 [source,java]
 ----
 // Schema version #2
-@JSimpleClass
+@PermazenType
 public abstract class Vehicle {
   public enum Color {
     RED,
@@ -263,7 +263,7 @@ public abstract class Vehicle {
 }
 ----
 
-Unlike with JPA, because JSimpleDB takes care to not mix incompatible types,
+Unlike with JPA, because Permazen takes care to not mix incompatible types,
 it's not possible to read an `Enum` value that doesn't exist
 from the database, even after schema changes, and you have total control
 of whether and how fields are converted during a schema change.
@@ -285,9 +285,9 @@ Lists have performance characteristics similar to `ArrayList`.
 Querying Data
 ~~~~~~~~~~~~~
 
-[[does-jsimpledb-have-a-query-language]]
-Does JSimpleDB have a query language?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[[does-permazen-have-a-query-language]]
+Does Permazen have a query language?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 No. All queries are done using normal Java.
 
@@ -316,7 +316,7 @@ methods you would need:
 
 [source,java]
 ----
-@JSimpleClass
+@PermazenType
 public abstract class User implements JObject {
 
   // Fields
@@ -347,7 +347,7 @@ public abstract class User implements JObject {
     }
 }
 
-@JSimpleClass
+@PermazenType
 public abstract class Account implements JObject {
 
   // Fields
@@ -393,11 +393,11 @@ Isn't that inconvenient?
 
 Yes and no.
 
-JSimpleDB believes that having everything done in maintainable Java code
+Permazen believes that having everything done in maintainable Java code
 is worth the trade-off of having to write a few helper methods. Code is
 only written once, but it's maintained forever.
 
-Also, and perhaps more importantly, JSimpleDB makes it impossible to
+Also, and perhaps more importantly, Permazen makes it impossible to
 write a poorly performing query unless you explicitly write it that way
 yourself.
 
@@ -410,19 +410,19 @@ The problem is that it's not obvious that this query is going to be slow
 just by looking at it. Of course this is just a simple example, in the
 real world query performance can be much more obfuscated.
 
-In JSimpleDB, to implement that query, you'd have to write a loop that
+In Permazen, to implement that query, you'd have to write a loop that
 iterates over every `User` in the database. This makes the performance
 reality obvious.
 
 The more "correct" thing to do would be to add a new private field that
 contained the lowercase version of the user's name, somehow always keep
-it up to date, and then index that field. JSimpleDB makes this easy
+it up to date, and then index that field. Permazen makes this easy
 using the `@OnChange` annotation:
 
 [source,java]
 ----
 
-@JSimpleClass
+@PermazenType
 public abstract class User implements JObject {
 
   // Fields
@@ -470,12 +470,12 @@ How do I do database joins?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Instead of thinking in terms dictated by the database technology,
-JSimpleDB lets you think in more natural terms of sets, specifically
+Permazen lets you think in more natural terms of sets, specifically
 `NavigableSet`, which provides efficient range queries, reverse ordering,
 etc.
 
-JSimpleDB also provides efficient union, intersection, and difference
-implementations (see http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/util/NavigableSets.html[NavigableSets]).
+Permazen also provides efficient union, intersection, and difference
+implementations (see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/util/NavigableSets.html[NavigableSets]).
 These operations provide the functionality of database joins.
 
 
@@ -497,7 +497,7 @@ These Java types can be arbitrarily wide or narrow.
 What happens if I make a schema change that simply adds or removes an index on a field?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB supports schema changes that add or remove indexes. If you do
+Permazen supports schema changes that add or remove indexes. If you do
 this, only objects whose schema versions have the field indexed will be
 found in the index.
 
@@ -510,11 +510,11 @@ What requirements must the key/value store satisfy?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The key/value store must support data access via the
-http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/KVStore.html[KVStore] interface:
+http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/KVStore.html[KVStore] interface:
 
 * Efficiently get, put, and remove keys
 * Efficiently find the next higher or lower key
-* Support transaction; see http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html[KVDatabase]
+* Support transaction; see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/KVDatabase.html[KVDatabase]
 for details.
 
 [[what-keyvalue-databases-are-supported]]
@@ -523,28 +523,28 @@ What key/value databases are supported?
 
 Currently the following key/value stores are supported:
 
-* Any http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/sql/package-summary.html[SQL database]
-* http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/spanner/SpannerKVDatabase.html[Google Spanner]
-* http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/fdb/FoundationKVDatabase.html[FoundationDB] (no longer available)
-* http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
-* http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html[RocksDB] - uses the RocksDB JNI adapter
-* http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html[LevelDB] - uses the LevelDB Java API
-* http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html[Array] - optimized for reads and memory efficiency
-* http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html[Raft Distributed Database] - fully consistent clustered database
+* Any http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/sql/package-summary.html[SQL database]
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/spanner/SpannerKVDatabase.html[Google Spanner]
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/fdb/FoundationKVDatabase.html[FoundationDB] (no longer available)
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/rocksdb/RocksDBKVDatabase.html[RocksDB] - uses the RocksDB JNI adapter
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/leveldb/LevelDBKVDatabase.html[LevelDB] - uses the LevelDB Java API
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/array/ArrayKVDatabase.html[Array] - optimized for reads and memory efficiency
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/raft/RaftKVDatabase.html[Raft Distributed Database] - fully consistent clustered database
 * For testing, prototyping, and/or non durable usage:
-** http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html[In-memory database]
-** http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html[XML flat file database]
+** http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/SimpleKVDatabase.html[In-memory database]
+** http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/XMLKVDatabase.html[XML flat file database]
 
 Several other popular NoSQL databases are not compatible because of one or more of the following:
 
 * Keys are not sorted (only hashed)
 * Keys have limited length (e.g., at most 64 or 128 bits)
 
-[[why-does-jsimpledb-require-acid-semantics]]
-Does JSimpleDB require ACID semantics from the key/value store?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[[why-does-permazen-require-acid-semantics]]
+Does Permazen require ACID semantics from the key/value store?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Preferred but not required. The philosophy behind JSimpleDB states that simplicity promotes solid,
+Preferred but not required. The philosophy behind Permazen states that simplicity promotes solid,
 reliable, maintainable code. In particular, if the code is too
 complicated, it becomes unfeasible for developers to prove to themselves
 that the code is fully correct -- and of course if the developers can't
@@ -560,7 +560,7 @@ http://highscalability.com/blog/2012/9/24/google-spanners-most-surprising-revela
 this assumption wrong].
 
 In any case, you are welcome to use any key/value store you want to; you just need to make sure you understand how it affects your program logic.
-In particular, JSimpleDB uses the key/value to store both primary object information and secondary (derived) index information.
+In particular, Permazen uses the key/value to store both primary object information and secondary (derived) index information.
 So, for example, if transaction mutations are not applied atomically, it's possible an index could return results that are
 inconsistent with the fields that it indexes.
 
@@ -568,9 +568,9 @@ inconsistent with the fields that it indexes.
 Data Storage and Layout
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-[[how-does-jsimpledb-encode-information-as-keys-and-values]]
-How does JSimpleDB encode information as keys and values?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[[how-does-permazen-encode-information-as-keys-and-values]]
+How does Permazen encode information as keys and values?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 See http://permazen.github.io/permazen/LAYOUT.txt[LAYOUT.txt] for a
 basic overview.
@@ -585,11 +585,11 @@ object ID's can be concatenated. Integral values are stored using an encoding th
 Configuration
 ~~~~~~~~~~~~~
 
-Use the http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JSimpleDBFactory.html[JSimpleDBFactory]
+Use the http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/PermazenFactory.html[PermazenFactory]
 class to configure your Java model classes and your underlying key/value database, and you're good to go.
 
-See the http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/spring/package-summary.html[Spring package]
-for an example of configuring JSimpleDB in a Spring application.
+See the http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/package-summary.html[Spring package]
+for an example of configuring Permazen in a Spring application.
 
 [[schemas-and-versioning]]
 Schemas and Versioning
@@ -599,7 +599,7 @@ Schemas and Versioning
 Do schema changes affect the whole database?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-No. JSimpleDB is designed to avoid any "whole database" operations that
+No. Permazen is designed to avoid any "whole database" operations that
 might limit scalability.
 
 Schema changes are applied on demand, on a per-object basis, as objects
@@ -609,11 +609,11 @@ are accessed during normal operation.
 What happens if my Java model classes change? Won't that break the mapping to the core API objects and fields?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The short answer is: JSimpleDB always guarantees Java type safety and
+The short answer is: Permazen always guarantees Java type safety and
 correct encoding/decoding of objects, even in the face of arbitrary
 Java model class refactoring.
 
-JSimpleDB allow arbitrary code refactoring at the Java model layer, but
+Permazen allow arbitrary code refactoring at the Java model layer, but
 if the generated core API schema changes in a structurally incompatible
 way, then a new schema version is required. Normally schema version
 numbers are auto-generated based on the generated core API schema, so
@@ -624,13 +624,13 @@ you'll need to specify a new schema version number, and if you try to use an
 incompatible schema without changing the schema version number, you'll get a
 `SchemaMismatchException` when trying to open a new transaction.
 
-[[how-does-jsimpledb-know-that-some-older-version-of-my-code-had-a-different-schema]]
-How does JSimpleDB know that some older version of my code had a different schema?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[[how-does-permazen-know-that-some-older-version-of-my-code-had-a-different-schema]]
+How does Permazen know that some older version of my code had a different schema?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 When you run code with a new schema version for the first time,
-JSimpleDB records the schema in the database. From that point onward,
-JSimpleDB will not allow the use of any other, incompatible schema with
+Permazen records the schema in the database. From that point onward,
+Permazen will not allow the use of any other, incompatible schema with
 that same version number.
 
 [[what-happens-to-objects-created-by-an-older-schema-version-after-an-upgrade-to-a-newer-schema-version]]
@@ -655,9 +655,9 @@ If that's good enough for you, you don't need to do anything else.
 
 For simple fields whose type has changed (e.g., from `int` to `long`),
 you can configure whether they are automatically converted (default)
-or reset to their default values; see http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()].
+or reset to their default values; see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html[@JField.upgradeConversion()].
 
-However, JSimpleDB also gives you an opportunity to perform arbitrary schema
+However, Permazen also gives you an opportunity to perform arbitrary schema
 change "fixup" logic if necessary, by invoking any `@OnVersionChange` methods
 on the object. All of the fields in the old version of the object
 (including fields that were removed) are made available to this method.
@@ -666,7 +666,7 @@ on the object. All of the fields in the old version of the object
 What happens when an old version of my code tries to read an object created by a new version of my code?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Same thing. JSimpleDB doesn't really care about the schema version
+Same thing. Permazen doesn't really care about the schema version
 numbers themselves; they are simply unique identifiers. So "upgrades"
 and "downgrades" are handled exactly the same way.
 
@@ -718,7 +718,7 @@ Note that type safety is still preserved in all situations.
 What if a new schema changes an object reference to have a narrower Java type? Won't then older versions of the class violate type safety?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-No, because during a schema upgrade JSimpleDB automatically eliminates
+No, because during a schema upgrade Permazen automatically eliminates
 any references that would no longer be valid due to narrowing Java
 types.
 
@@ -729,15 +729,15 @@ references in your `@OnVersionChange` method.
 What happens if I change a `float` field to `String`, etc.?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB requires a limited amount of consistency between schema
+Permazen requires a limited amount of consistency between schema
 versions. Specifically, a field cannot have two different types between
 schema versions and also be indexed in both schema versions. This restriction
 is required because indexes can index objects from any schema version,
 and mixing types would result in an ambiguous encoding of values in the index.
 
-Under your control, JSimpleDB can optionally perform some automatic
+Under your control, Permazen can optionally perform some automatic
 conversions (e.g., from `float` to `String`, `Enum` values with the same
-identifier, etc.) for you. See http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/JField.html[@JField.upgradeConversion()]).
+identifier, etc.) for you. See http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html[@JField.upgradeConversion()]).
 
 If you need more control, you can do arbitrary conversions in an `@OnVersionChange` method.
 
@@ -762,7 +762,7 @@ removed.
 What if my schema change requires replacing instances of one class with instances of a different class? How do I update incoming references?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In JSimpleDB all reference fields are indexed, so you can simply query
+In Permazen all reference fields are indexed, so you can simply query
 the index for each reference field that refers to the instance you are
 replacing, and then update those references.
 
@@ -790,9 +790,9 @@ Yes, `JObject.upgrade()` upgrades an object to the current schema version.
 From the CLI, you can upgrade every object by invoking
 `eval all().forEach(JObject::upgrade)`.
 
-[[how-exactly-does-jsimpledb-prevent-me-from-reading-or-writing-a-field-incompatibly]]
-How exactly does JSimpleDB prevent me from reading or writing a field incompatibly?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[[how-exactly-does-permazen-prevent-me-from-reading-or-writing-a-field-incompatibly]]
+How exactly does Permazen prevent me from reading or writing a field incompatibly?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Fields are expliclitly typed; each type has an associated `FieldType` implementation.
 
@@ -815,7 +815,7 @@ one version change at a time.
 How can I tell what schema versions are in use by objects in my database?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-JSimpleDB keeps an internal index on object versions. Therefore, it's
+Permazen keeps an internal index on object versions. Therefore, it's
 easy to query for which objects of which types have which versions.
 
 For example, in the CLI to find how many objects of type `Vehicle` have
@@ -837,8 +837,8 @@ How do I manually specfify the schema version?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The schema version number can be provided explicitly when you configure a
-JSimpleDB instance, or auto-generated based on hashing your schema (by
+Permazen instance, or auto-generated based on hashing your schema (by
 setting the version to `-1`). In the latter case, you don't have to do anything.
 
-However, you need to give JSimpleDB permission to record a new schema version
+However, you need to give Permazen permission to record a new schema version
 in the database; this is just an extra safety check.

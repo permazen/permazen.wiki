@@ -1,10 +1,10 @@
 ## The Big Picture
 
-First, here's a high level view of what's required to get JSimpleDB up and running.
+First, here's a high level view of what's required to get Permazen up and running.
 
 **Define your model classes**
 
-Model classes are normal Java interfaces, abstract classes, or POJO's with the `@JSimpleClass` annotation.
+Model classes are normal Java interfaces, abstract classes, or POJO's with the `@PermazenType` annotation.
 
 Database fields are automatically created for any abstract getter methods. To include a non-abstract method, or to override the default configuration for a field (e.g., to index it), add the `@JField` annotation.
 
@@ -12,31 +12,31 @@ Database fields are automatically created for any abstract getter methods. To in
 
 The key/value layer is completely independent of the higher layers. Instances must be `start()`ed before use and should be `stop()`ed when you're done.
 
-**Construct a `JSimpleDB` instance**
+**Construct a `Permazen` instance**
 
-See example below for how to use `JSimpleDBFactory` to specify your key/value store, model classes, and other options.
+See example below for how to use `PermazenFactory` to specify your key/value store, model classes, and other options.
 
 **Open some transactions and get to work!**
 
 ## Demonstration
 
-To see a simple JSimpleDB database in action, download the JSimpleDB distribution ZIP file:
-  1. Download and unzip [jsimpledb-1.3.5.zip](https://s3.amazonaws.com/archie-public/jsimpledb/jsimpledb-1.3.5.zip)
-  1. Run `java -jar jsimpledb-gui.jar` to start up the GUI on port 8080
-  1. Run `java -jar jsimpledb-cli.jar` to start up the command line interface
+To see a simple Permazen database in action, download the Permazen distribution ZIP file:
+  1. Download and unzip [the demo ZIP file](http://search.maven.org/#search|ga|1|a%3Apermazen-demo)
+  1. Run `java -jar permazen-gui.jar` to start up the GUI on port 8080
+  1. Run `java -jar permazen-cli.jar` to start up the command line interface
 
-The distribution ZIP file includes a simple example database containing objects in the solar system. The JSimpleDB command line interface (CLI) and automatic graphical user interface (GUI) tools will auto-detect the presence of the demonstration database in the current directory on startup when no other configuration is specified.
+The distribution ZIP file includes a simple example database containing objects in the solar system. The Permazen command line interface (CLI) and automatic graphical user interface (GUI) tools will auto-detect the presence of the demonstration database in the current directory on startup when no other configuration is specified.
 
-The `demo-classes/` subdirectory contains the Java model classes used to create the example database. The database and GUI are entirely configured from the handful of annotations on these classes. Note that you are free to put these annotations anywhere in the type hierarchy (see for example <a href='http://permazen.github.io/permazen/site/apidocs/index.html?src-html/org/jsimpledb/demo/Body.html'><code>Body.java</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?src-html/org/jsimpledb/demo/AbstractBody.html'><code>AbstractBody.java</code></a>).
+The `demo-classes/` subdirectory contains the Java model classes used to create the example database. The database and GUI are entirely configured from the handful of annotations on these classes. Note that you are free to put these annotations anywhere in the type hierarchy (see for example <a href='http://permazen.github.io/permazen/site/apidocs/index.html?src-html/io/permazen/demo/Body.html'><code>Body.java</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?src-html/io/permazen/demo/AbstractBody.html'><code>AbstractBody.java</code></a>).
 
-The underlying key/value store for the demo database is an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a> instance. `XMLKVDatabase` is a "toy" key/value store implementation that uses a simple flat XML file format for persisting the key/value pairs. That file is `demo-database.xml` and is included in the distribution.
+The underlying key/value store for the demo database is an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a> instance. `XMLKVDatabase` is a "toy" key/value store implementation that uses a simple flat XML file format for persisting the key/value pairs. That file is `demo-database.xml` and is included in the distribution.
 
 The database was originally loaded using the `load` command in the CLI, which reads files in "object XML" format (in this case, the file was `demo-objs.xml`, also included).
 
 To view the demo database in the auto-generated Vaadin GUI:
 
 ```
-java -jar jsimpledb-gui.jar
+java -jar permazen-gui.jar
 ```
 
 Then point a web browser to port 8080. If you already have something running on port 8080, add the `--port` flag. Use the `--help` flag to see other command line options.
@@ -44,7 +44,7 @@ Then point a web browser to port 8080. If you already have something running on 
 To view the demo database in the CLI:
 
 ```
-java -jar jsimpledb-cli.jar
+java -jar permazen-cli.jar
 ```
 
 Use the `help` command to see all commands and functions. In particular, the `eval` command evaluates any Java expression and is used for database queries. For example, to query for all Moon objects, enter `eval all(Moon)`.
@@ -56,65 +56,65 @@ The `eval` command supports several extensions to Java syntax, including:
 
 ## Installation
 
-See [Downloads](https://github.com/archiecobbs/jsimpledb/wiki/Downloads) for how to include JSimpleDB in your build.
+See [Downloads](https://github.com/permazen/permazen/wiki/Downloads) for how to include Permazen in your build.
 
 ## Configuration
 
-Creating and configuring a JSimpleDB database requires these steps:
+Creating and configuring a Permazen database requires these steps:
   1. Configure your underlying key/value store
   1. Gather your Java model classes
-  1. Create a `JSimpleDB` instance
+  1. Create a `Permazen` instance
 
-If you are using Spring you can do this all in XML using JSimpleDB's `<jsimpledb:jsimpledb>` custom XML tag. Inside the `<jsimpledb:jsimpledb>` is a `<jsimpledb:scan-classes>` tag, which works just like Spring's `<context:component-scan>`, except instead of scanning for classes annotated with `@Component`, etc., it scans for classes annotated with `@JSimpleClass`.
+If you are using Spring you can do this all in XML using Permazen's `<permazen:permazen>` custom XML tag. Inside the `<permazen:permazen>` is a `<permazen:scan-classes>` tag, which works just like Spring's `<context:component-scan>`, except instead of scanning for classes annotated with `@Component`, etc., it scans for classes annotated with `@PermazenType`.
 
-JSimpleDB also provides a Spring `TransactionManager` so you can do all the normal Spring things like `@Transactional`, transaction synchronizations, etc.
+Permazen also provides a Spring `TransactionManager` so you can do all the normal Spring things like `@Transactional`, transaction synchronizations, etc.
 
-Here's an example of a setup that uses an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a>:
+Here's an example of a setup that uses an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a>:
 
 ```xml
 <beans xmlns="http://www.springframework.org/schema/beans"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xmlns:jsimpledb="http://jsimpledb.googlecode.com/schema/jsimpledb"
+  xmlns:permazen="http://permazen.io/schema/spring/permazen"
   xmlns:tx="http://www.springframework.org/schema/tx"
   xmlns:p="http://www.springframework.org/schema/p"
   xmlns:c="http://www.springframework.org/schema/c"
   xsi:schemaLocation="
-    http://jsimpledb.googlecode.com/schema/jsimpledb
-      http://permazen.github.io/permazen/src/java/org/jsimpledb/spring/jsimpledb-1.0.xsd
+    http://permazen.io/schema/spring/permazen
+      http://permazen.github.io/permazen-spring/src/main/resources/io/permazen/spring/permazen-1.0.xsd
     http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
     http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
 
     <!-- Define the underlying key/value store -->
-    <bean id="kvstore" class="org.jsimpledb.kv.simple.XMLKVDatabase" c:file="/tmp/jsimpledb.xml"/>
+    <bean id="kvstore" class="io.permazen.kv.simple.XMLKVDatabase" c:file="/tmp/permazen-data.xml"/>
 
-    <!-- Define the JSimpleDB database on top of that -->
-    <jsimpledb:jsimpledb id="jsimpledb" kvstore="kvstore" schema-version="-1">
-        <jsimpledb:scan-classes base-package="com.example.myapp.model"/>
-    </jsimpledb:jsimpledb>
+    <!-- Define the Permazen database on top of that -->
+    <permazen:permazen id="permazen" kvstore="kvstore" schema-version="-1">
+        <permazen:scan-classes base-package="com.example.myapp.model"/>
+    </permazen:permazen>
 
     <!-- Create a Spring transaction manager -->
-    <bean id="transactionManager" class="org.jsimpledb.spring.JSimpleDBTransactionManager"
-      p:JSimpleDB-ref="jsimpledb" p:allowNewSchema="true"/>
+    <bean id="transactionManager" class="io.permazen.spring.PermazenTransactionManager"
+      p:permazen-ref="permazen" p:allowNewSchema="true"/>
 
     <!-- Enable @Transactional annotations -->
     <tx:annotation-driven transaction-manager="transactionManager"/>
 </beans>
 ```
 
-The [JSimpleDBFactory](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JSimpleDBFactory.html)
-class provides a way to configure JSimpleDB in regular Java:
+The [PermazenFactory](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/PermazenFactory.html)
+class provides a way to configure Permazen in regular Java:
 
 ```java
-final JSimpleDB jdb = new JSimpleDBFactory()
-  .setDatabase(new Database(new XMLKVDatabase(new File("/tmp/jsimpledb.xml"))))
+final Permazen jdb = new PermazenFactory()
+  .setDatabase(new Database(new XMLKVDatabase(new File("/tmp/permazen-data.xml"))))
   .setSchemaVersion(-1)
   .setModelClasses(MyClass1.class, MyClass2.class, ... )
-  .newJSimpleDB();
+  .newPermazen();
 ```
 
 ## Creating Transactions
 
-Once you have a `JSimpleDB` instance, you can create and commit transactions:
+Once you have a `Permazen` instance, you can create and commit transactions:
 
 ```java
     final JTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
@@ -149,16 +149,16 @@ In these cases, the user is expected to retry the transaction. This has a few of
     * Therefore, transaction operations should be idempotent with respect to the data in the database
     * In particular, any transaction that adds new data should be able to detect if the data has already been added
   * If a transaction has any side-effects, such as firing off an email or modifying in-memory object state, they should be performed in a transaction callback so they aren't accidentally duplicated
-    * In JSimpleDB, register a <a href="http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/Transaction.Callback.html"><code>Transaction.Callback</code></a> on the underlying core API transaction available via <a href="http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/Transaction.html"><code>JTransaction.getCurrent().getTransaction()</code></a>
+    * In Permazen, register a <a href="http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/Transaction.Callback.html"><code>Transaction.Callback</code></a> on the underlying core API transaction available via <a href="http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/Transaction.html"><code>JTransaction.getCurrent().getTransaction()</code></a>
     * If you're using Spring, you can use the <a href='http://docs.spring.io/spring/docs/current/javadoc-api/index.html?org/springframework/transaction/support/TransactionSynchronizationManager.html'><code>TransactionSynchronizationManager</code></a>
 
-In the case of `JSimpleDB`, retryable exceptions from the underlying database are wrapped in `RetryTransactionException`; the JSimpleDB Spring transaction manager converts this into a `PessimisticLockingFailureException`.
+In the case of `Permazen`, retryable exceptions from the underlying database are wrapped in `RetryTransactionException`; the Permazen Spring transaction manager converts this into a `PessimisticLockingFailureException`.
 
-For Spring users, the [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/publish/reports/javadoc/index.html?org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
+For Spring users, the [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/site/apidocs/index.html?org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
 
 ```java
-    @RetryTransaction 
-    @Transactional 
+    @RetryTransaction
+    @Transactional
     public void doSomething() {
         // Do work here ...
     }
@@ -168,7 +168,7 @@ Also see [Spring Retry](http://docs.spring.io/spring-batch/trunk/reference/html/
 
 ## Hello World
 
-Here's a complete example using normal Java code that uses a flat file `jsimpledb.xml` for persistence:
+Here's a complete example using normal Java code that uses a flat file `permazen-data.xml` for persistence:
 
 ```java
 import java.io.File;
@@ -179,31 +179,31 @@ import java.util.NavigableMap;
 import java.util.Set;
 import java.util.stream.Stream;
  
-import org.jsimpledb.JObject;
-import org.jsimpledb.JSimpleDB;
-import org.jsimpledb.JSimpleDBFactory;
-import org.jsimpledb.JTransaction;
-import org.jsimpledb.ValidationMode;
-import org.jsimpledb.annotation.JSimpleClass;
-import org.jsimpledb.annotation.JField;
-import org.jsimpledb.core.Database;
-import org.jsimpledb.kv.RetryTransactionException;
-import org.jsimpledb.kv.simple.XMLKVDatabase;
+import io.permazen.JObject;
+import io.permazen.Permazen;
+import io.permazen.PermazenFactory;
+import io.permazen.JTransaction;
+import io.permazen.ValidationMode;
+import io.permazen.annotation.PermazenType;
+import io.permazen.annotation.JField;
+import io.permazen.core.Database;
+import io.permazen.kv.RetryTransactionException;
+import io.permazen.kv.simple.XMLKVDatabase;
  
-public class JSimpleDBExample {
+public class PermazenExample {
     
     public static void main(String[] args) throws Exception {
         
         // Create and start underlying database
-        final XMLKVDatabase kvdb = new XMLKVDatabase(new File("jsimpledb.xml"));
+        final XMLKVDatabase kvdb = new XMLKVDatabase(new File("permazen-data.xml"));
         kvdb.start();
         
-        // Create core API and JSimpleDB databases on top of it
-        final JSimpleDB jdb = new JSimpleDBFactory()
+        // Create core API and Permazen databases on top of it
+        final Permazen jdb = new PermazenFactory()
           .setDatabase(new Database(kvdb))
           .setSchemaVersion(-1)
           .setModelClasses(Person.class)
-          .newJSimpleDB();
+          .newPermazen();
         
         // Write to database
         doInTransaction(jdb, () -> {
@@ -249,7 +249,7 @@ public class JSimpleDBExample {
         kvdb.stop();
     }
     
-    public static void doInTransaction(JSimpleDB jdb, Runnable action) {
+    public static void doInTransaction(Permazen jdb, Runnable action) {
         int numTries = 0;
         while (true) {
             final JTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
@@ -271,7 +271,7 @@ public class JSimpleDBExample {
     
 // Model Classes
     
-    @JSimpleClass
+    @PermazenType
     public abstract static class Person implements JObject {
         
         // My age
@@ -335,7 +335,7 @@ public class JSimpleDBExample {
 
 and sample output:
 ```
-INFO: file `jsimpledb.xml' not found and no initial content is configured; creating new, empty database
+INFO: file `permazen-data.xml' not found and no initial content is configured; creating new, empty database
 
 *** Writing database...
 
@@ -364,7 +364,7 @@ Person (id fcc57255e47ea083)
   <-Friends with Sally: Fred Joe
 ```
 
-To use [RocksDB](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
+To use [RocksDB](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
 
 ```java
     final RocksDBAtomicKVStore kvstore = new RocksDBAtomicKVStore();

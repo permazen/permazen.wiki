@@ -1,6 +1,6 @@
 ## Paper
 
-Prefer academic papers? See [JSimpleDB: Language-Driven Persistence for Java](https://cdn.rawgit.com/archiecobbs/jsimpledb/master/jsimpledb-language-driven.pdf).
+Prefer academic papers? See [Permazen: Language-Driven Persistence for Java](https://cdn.rawgit.com/permazen/permazen/master/permazen-language-driven.pdf).
 
 ## Java & Databases: A Love/Hate Relationship
 
@@ -45,23 +45,23 @@ Neither Java nor SQL is a natural language for expressing the concepts relating 
 
 Traditional Java persistence layers like JPA provide awkward and not strictly typesafe answers, and only to some of these issues; developers are expected to "roll your own" solution to the rest. Instead, a Java-centric persistence layer should make these issues straightforward to address, in a Java-centric way, and using easily understood, pre-defined patterns where appropriate.
 
-## JSimpleDB Goals
+## Permazen Goals
 
-The goal of JSimpleDB is to take what's good about databases, and what's good about programming in Java, and bring the two closer together.
+The goal of Permazen is to take what's good about databases, and what's good about programming in Java, and bring the two closer together.
 
 At it's core, any database is just a bunch of functionality wrapped around a core sorted key/value technology of some kind. At its heart, the database can efficiently find, add and remove keys, and iterate over keys in order. On top of this is added indexing, data types, table and column structures, foreign keys, joins, and SQL. In other words, SQL is really just NoSQL with a bunch of extra structure.
 
 However, SQL was never optimized for Java programmers, and in fact often serves to create additional obstacles.
 
-JSimpleDB's attitude toward databases is: "You focus on the key/value part, and I'll do the rest".
+Permazen's attitude toward databases is: "You focus on the key/value part, and I'll do the rest".
 
-Some goals and features of JSimpleDB's Java-centric persistence model:
+Some goals and features of Permazen's Java-centric persistence model:
   * Be easy to understand for Java programmers
     * Everything should be configured using annotations
     * Everything should be done using normal Java objects
     * **Type Safety** is paramount
   * Be capable of scaling to large data sets and multiple nodes
-    * JSimpleDB should be able to run on almost any database
+    * Permazen should be able to run on almost any database
       * SQL
       * NoSQL
     * Database only need implement a simple key/value store API

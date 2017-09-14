@@ -1,52 +1,52 @@
 ## Introduction
 
-JSimpleDB makes persistence simpler and more natural for Java programmers.
+Permazen makes persistence simpler and more natural for Java programmers.
 
-JSimpleDB's goal is to make Java persistence as **simple** as possible, doing so in a **Java-centric** manner, while remaining strictly **type safe**.
+Permazen's goal is to make Java persistence as **simple** as possible, doing so in a **Java-centric** manner, while remaining strictly **type safe**.
 
-JSimpleDB does this without sacrificing flexibility or scalability. In fact, JSimpleDB provides a more powerful persistence solution than traditional ORM solutions like Hibernate and JPA.
+Permazen does this without sacrificing flexibility or scalability. In fact, Permazen provides a more powerful persistence solution than traditional ORM solutions like Hibernate and JPA.
 
 Ironically, it does this by relegating the database to the simplest role possible - storing data as key/value pairs - and reimplementing the other supporting features, such as indexes, queries, schema management, command line interface, etc., in a simpler Java-centric manner.
 
-In other words, JSimpleDB is not trying to re-invent existing algorithms. Rather, it reimplements many of the same, well-tested ideas and algorithms used in traditional databases, but in a way that is much simpler and more natural for Java programmers to access. So simplicity and maintainability of your code are primary benefits, but as it happens, this approach also enables new solutions to several problems that traditional databases _don't_ solve for you.
+In other words, Permazen is not trying to re-invent existing algorithms. Rather, it reimplements many of the same, well-tested ideas and algorithms used in traditional databases, but in a way that is much simpler and more natural for Java programmers to access. So simplicity and maintainability of your code are primary benefits, but as it happens, this approach also enables new solutions to several problems that traditional databases _don't_ solve for you.
 
-The paper [JSimpleDB: Language-Driven Persistence for Java](https://cdn.rawgit.com/archiecobbs/jsimpledb/master/jsimpledb-language-driven.pdf) describes the issues that are inherent to persistence programming and how JSimpleDB addresses them.
+The paper [Permazen: Language-Driven Persistence for Java](https://cdn.rawgit.com/permazen/permazen/master/permazen-language-driven.pdf) describes the issues that are inherent to persistence programming and how Permazen addresses them.
 
 ## A Persistence Layer
 
-JSimpleDB is a _Java Persistence Layer_: it provides a Java-centric view of a transactional key/value database. It is also as a general purpose serialization framework with built-in schema management, and an object indexing, reference tracking, and field change notification system.
+Permazen is a _Java Persistence Layer_: it provides a Java-centric view of a transactional key/value database. It is also as a general purpose serialization framework with built-in schema management, and an object indexing, reference tracking, and field change notification system.
 
-Actually, JSimpleDB is broken into three layers, each dependent on the one below it; you can use any or all of them:
+Actually, Permazen is broken into three layers, each dependent on the one below it; you can use any or all of them:
   * **Java Layer:** Let's you interact with persistent data naturally using pure Java concepts: type-safety, collections and streams, annotations, JSR 303 validation, etc.
   * **Core API Layer:** Implements the actual encoding of data, indexing, and schema definition/verification
   * **Key/Value Layer:** A very simple API exposing a transactional, sorted binary key/value datastore
 
-Because of the simplicity of the key/value layer API, JSimpleDB can be easily ported to any transactional, sorted key/value store. JSimpleDB includes key/value adapters for several popular databases, such as [Google Spanner](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/spanner/SpannerKVDatabase.html), [RocksDB](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/rocksdb/RocksDBKVDatabase.html), [LevelDB](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/sql/package-summary.html).
+Because of the simplicity of the key/value layer API, Permazen can be easily ported to any transactional, sorted key/value store. Permazen includes key/value adapters for several popular databases, such as [Google Spanner](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/spanner/SpannerKVDatabase.html), [RocksDB](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/rocksdb/RocksDBKVDatabase.html), [LevelDB](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/sql/package-summary.html).
 
-JSimpleDB also includes [RaftKVDatabase](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/raft/RaftKVDatabase.html), an ACID-compliant distributed key/value database based on the Raft consensus algorithm, as well as [in-memory](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/simple/SimpleKVDatabase.html), [read optimized](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/array/ArrayKVDatabase.html) and [XML flat file](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
+Permazen also includes [RaftKVDatabase](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/raft/RaftKVDatabase.html), an ACID-compliant distributed key/value database based on the Raft consensus algorithm, as well as [in-memory](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/SimpleKVDatabase.html), [read optimized](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/array/ArrayKVDatabase.html) and [XML flat file](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
 
 ### "Normal" Java vs. "Persistence" Java
 
-JSimpleDB tries to minimize the distinction between "normal Java" and "persistence Java".
+Permazen tries to minimize the distinction between "normal Java" and "persistence Java".
 
-For example, JSimpleDB does not have or need a "query language". All data access is done through normal Java code, using objects and method calls.
+For example, Permazen does not have or need a "query language". All data access is done through normal Java code, using objects and method calls.
 
-Your "database schema" is defined by your Java classes and their fields. These implicitly define your one-to-one, many-to-one, and many-to-many relationships. JSimpleDB provides tightly controlled and well-defined schema versioning support so that you can safely refactor your code freely.
+Your "database schema" is defined by your Java classes and their fields. These implicitly define your one-to-one, many-to-one, and many-to-many relationships. Permazen provides tightly controlled and well-defined schema versioning support so that you can safely refactor your code freely.
 
-JSimpleDB also avoids design choices that would limit _scalability_. Some JSimpleDB design choices that support scalability are:
-  * JSimpleDB runs on top of any database that can [look like](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/KVDatabase.html) a transactional key/value store
-  * JSimpleDB avoids the use of "bottleneck" keys (e.g., auto-increment counters) that can cause high contention between transactions
-  * JSimpleDB provides support not only for indexing fields, but also tools to support building your own custom indexes, so that virtually anything you frequently query can be indexed
-  * JSimpleDB supports incremental schema migration for rolling, no-downtime software updates that involve running different versions of your code (with different schemas) on different nodes at the same time
-  * JSimpleDB does not include or require any operations that affect the entire database
+Permazen also avoids design choices that would limit _scalability_. Some Permazen design choices that support scalability are:
+  * Permazen runs on top of any database that can [look like](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/KVDatabase.html) a transactional key/value store
+  * Permazen avoids the use of "bottleneck" keys (e.g., auto-increment counters) that can cause high contention between transactions
+  * Permazen provides support not only for indexing fields, but also tools to support building your own custom indexes, so that virtually anything you frequently query can be indexed
+  * Permazen supports incremental schema migration for rolling, no-downtime software updates that involve running different versions of your code (with different schemas) on different nodes at the same time
+  * Permazen does not include or require any operations that affect the entire database
 
-Most importantly, JSimpleDB does all of this while remaining **completely type safe**.
+Most importantly, Permazen does all of this while remaining **completely type safe**.
 
 ## Quick Example
 
-JSimpleDB itself is configured using just <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/package-summary.html'>a few Java annotations</a>. For example:
+Permazen itself is configured using just <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/package-summary.html'>a few Java annotations</a>. For example:
 ```java
-@JSimpleClass
+@PermazenType
 public interface Person extends JObject {
 
     // My age
@@ -66,10 +66,10 @@ Of note:
 * There is no setter method for the `friends` set
   * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
 * The model class can be a normal POJO, or an `abstract` class or an `interface`
-  * JSimpleDB will generate a concrete subclass that overrides/implements the declared bean property methods at runtime
-* `Person` is also declared to implement the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface
+  * Permazen will generate a concrete subclass that overrides/implements the declared bean property methods at runtime
+* `Person` is also declared to implement the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JObject.html'><code>JObject</code></a> interface
   * This makes life easier, but there is no requirement that the model class extend or implement anything
-  * JSimpleDB ensures generated subclasses always implement <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a>
+  * Permazen ensures generated subclasses always implement <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JObject.html'><code>JObject</code></a>
 
 ## More Examples
 
@@ -103,7 +103,7 @@ public interface HasName {
     }
 }
 
-@JSimpleClass
+@PermazenType
 public abstract class Account implements HasName {
 
     public abstract float getBalance();
@@ -138,7 +138,7 @@ public abstract class Account implements HasName {
     }
 }
 
-@JSimpleClass
+@PermazenType
 public abstract class User implements HasName {
 
     @NotNull
@@ -211,7 +211,7 @@ public abstract class User implements HasName {
 
 ### Field Types
 
-JSimpleDB supports three kinds of fields: **simple** atomic fields, **complex** collection fields, and lock-free **counter** fields.
+Permazen supports three kinds of fields: **simple** atomic fields, **complex** collection fields, and lock-free **counter** fields.
 
 #### Simple Fields
 
@@ -223,18 +223,18 @@ Simple fields with **array type** up to 255 dimensions are also supported. Array
 
 Simple fields also include **reference** fields, which are fields that refer to other database model objects.
 
-You can also define your own simple type by providing a class annotated with <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/FieldType.html'><code>FieldType</code></a> interface.
+You can also define your own simple type by providing a class annotated with <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/FieldType.html'><code>FieldType</code></a> interface.
 
 #### Complex Fields
 
-The supported complex field types are `Set` (actually `NavigableSet`), `List`, and `Map` (actually `NavigableMap`). JSimpleDB includes explicit support for these types, including indexing, change notification, etc.
+The supported complex field types are `Set` (actually `NavigableSet`), `List`, and `Map` (actually `NavigableMap`). Permazen includes explicit support for these types, including indexing, change notification, etc.
 
 The complex field types support any simple field type for their **sub-field(s)**, i.e., the `Set` and `List` element, and `Map` key and value.
 
 In the case of complex fields with primitive sub-field type, both true primitive and primitive wrapper types are supported. In the former case, null values are not allowed:
 
 ```java
-@JSimpleClass
+@PermazenType
 public abstract class Person implements JObject {
 
     public abstract Set<Integer> wrapperSet();      // element type is java.lang.Integer
@@ -251,17 +251,17 @@ public abstract class Person implements JObject {
 
 #### Counter Fields
 
-<a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/CounterField.html'><code>Counter</code></a> fields are a special type optimized for lock-free addition/subtraction, allowing a high degree of concurrency. Counter fields contain a 64-bit counter value.
+<a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/CounterField.html'><code>Counter</code></a> fields are a special type optimized for lock-free addition/subtraction, allowing a high degree of concurrency. Counter fields contain a 64-bit counter value.
 
 ## Accessing Database Objects
 
-Once you have defined your classes, programming with JSimpleDB is all normal Java programming. There is no "query language".
+Once you have defined your classes, programming with Permazen is all normal Java programming. There is no "query language".
 
-A <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> represents a JSimpleDB transaction. In typical usage, a `JTransaction` is associated with the current thread and made available via the static method `JTransaction.getCurrent()`. For example, when using <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a> and JSimpleDB's <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/spring/JSimpleDBTransactionManager.html'><code>JSimpleDBTransactionManager</code></a> implementation.
+A <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JTransaction.html'><code>JTransaction</code></a> represents a Permazen transaction. In typical usage, a `JTransaction` is associated with the current thread and made available via the static method `JTransaction.getCurrent()`. For example, when using <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a> and Permazen's <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/PermazenTransactionManager.html'><code>PermazenTransactionManager</code></a> implementation.
 
-You can also manage transactions yourself, creating them via `JSimpleDB.createTransaction()`, associating them with the current thread via `JTransaction.setCurrent()`, and always closing them via `JTransaction.commit()` or `JTransaction.rollback()`.
+You can also manage transactions yourself, creating them via `Permazen.createTransaction()`, associating them with the current thread via `JTransaction.setCurrent()`, and always closing them via `JTransaction.commit()` or `JTransaction.rollback()`.
 
-All state associated with JSimpleDB objects lives in the `JTransaction`; the model objects themselves are essentially stateless. When you access a field of a model object, you are implicitly pulling that field's value from the `JTransaction` associated with the object. Each transaction has its own pool of representative Java objects.
+All state associated with Permazen objects lives in the `JTransaction`; the model objects themselves are essentially stateless. When you access a field of a model object, you are implicitly pulling that field's value from the `JTransaction` associated with the object. Each transaction has its own pool of representative Java objects.
 
 If you try to access a `Person` object in a transaction after that `Person` has been deleted, you get a `DeletedObjectException`. You can check for this condition via `JObject.exists()`, and (if need be) recreate the object (with all fields reset) via `JObject.recreate()`.
 
@@ -287,7 +287,7 @@ The parameter to `JTransaction.getAll()` can be any Java type, including interfa
     }
 ```
 
-All objects have an internal 64-bit object ID which is represented by the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if, for example, you want to get the representative object from a new or different transaction:
+All objects have an internal 64-bit object ID which is represented by the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if, for example, you want to get the representative object from a new or different transaction:
 
 ```java
     public static Person find(ObjId id) {
@@ -328,7 +328,7 @@ For composite indexes, `JTransaction.queryCompositeIndex()` performs the lookup.
 
 ### Object Lifecycle
 
-To create a `Person`, invoke `create()` on a <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
+To create a `Person`, invoke `create()` on a <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
 
 ```java
     // Create a Person
@@ -343,7 +343,7 @@ To delete a `Person`:
 person.delete();
 ```
 
-The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JObject.html'><code>JObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `JObject`, but life is a easier if they are.
+The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JObject.html'><code>JObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `JObject`, but life is a easier if they are.
 
 ### Delete Action and Delete Cascade
 
@@ -355,7 +355,7 @@ However, all persistence layers that support references between "objects" must d
 
 First we consider the situation where an object is deleted, but that object still has one or more other objects referencing it. In SQL we have `ON DELETE ...` for this situation.
 
-In JSimpleDB, every reference field is configured with a <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when the referred-to object is deleted. There are four choices:
+In Permazen, every reference field is configured with a <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when the referred-to object is deleted. There are four choices:
 
   * `EXCEPTION` - Disallow deletion of such an object; instead, throw `ReferencedObjectException`. This is the default value.
   * `UNREFERENCE` - Set the reference to null (in the case of simple reference fields) or remove the corresponding collection element (in the case of sets, lists, and maps).
@@ -372,9 +372,9 @@ The second requirement is inherent in the nature of persistence programming, bec
 
 #### Delete Cascade
 
-JSimpleDB also allows object deletion to cascade to other objects referenced by the deleted object. If so configured, these other objects will also be deleted, and the cascade will proceed recursively if needed (cycles in the graph of references are handled correctly).
+Permazen also allows object deletion to cascade to other objects referenced by the deleted object. If so configured, these other objects will also be deleted, and the cascade will proceed recursively if needed (cycles in the graph of references are handled correctly).
 
-See <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/JField.html'><code>@JField</code></a> for details on configuring the delete behavior for reference fields.
+See <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'><code>@JField</code></a> for details on configuring the delete behavior for reference fields.
 
 ### Indexes
 
@@ -390,9 +390,9 @@ Given the above `Person` class with no indexes configured, if you wanted to calc
     }
 ```
 
-Having to write that code is a _good_ thing: JSimpleDB is exposing the underlying performance reality and forcing the developer to confront the fact that the cost of calculating this function is an iteration over every `Person` in the database. With other persistence layers such as JPA, this cost would be hidden - the number of database rows visited is decided elsewhere and completely non-obvious from looking at Java code (or generated SQL).
+Having to write that code is a _good_ thing: Permazen is exposing the underlying performance reality and forcing the developer to confront the fact that the cost of calculating this function is an iteration over every `Person` in the database. With other persistence layers such as JPA, this cost would be hidden - the number of database rows visited is decided elsewhere and completely non-obvious from looking at Java code (or generated SQL).
 
-With a large database, such a whole database iteration could be impractically slow. At least with JSimpleDB, it will be slow for an obvious reason, not mysteriously so. An explicit goal of JSimpleDB is that it not be possible to have queries be horribly slow unless you write them that way yourself!
+With a large database, such a whole database iteration could be impractically slow. At least with Permazen, it will be slow for an obvious reason, not mysteriously so. An explicit goal of Permazen is that it not be possible to have queries be horribly slow unless you write them that way yourself!
 
 Of course this is the perfect situation for an **index** on the `age` field. Here we create one by adding `indexed = true` to the `@JField` annotation:
 
@@ -412,7 +412,7 @@ Now it's obvious by inspection that this query will run efficiently.
 
 A database index on a field is just a sorted, seekable mapping from field value to the set of all objects having that value in the field.
 
-JSimpleDB simple indexes implement the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/index/Index.html'><code>Index</code></a> interface, which allows viewing the index as either a map from value to the set of objects with that value in the field:
+Permazen simple indexes implement the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/index/Index.html'><code>Index</code></a> interface, which allows viewing the index as either a map from value to the set of objects with that value in the field:
 
 ```java
     public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
@@ -430,7 +430,7 @@ JSimpleDB simple indexes implement the <a href='http://permazen.github.io/permaz
     }
 ```
 
-The `Person.class` and `Integer.class` parameters accomplish two goals: first, they provide compile-time type safety (JSimpleDB also verifies the types at runtime). Secondly, they allow you to narrow or widen the type to suit your needs.
+The `Person.class` and `Integer.class` parameters accomplish two goals: first, they provide compile-time type safety (Permazen also verifies the types at runtime). Secondly, they allow you to narrow or widen the type to suit your needs.
 
 For example, if `HappyPerson extends Person` and you only want to find happy people of a certain age, you can do this:
 
@@ -450,9 +450,9 @@ Or, suppose your schema has evolved over time and the old superclass `Mammal` wh
     }
 ```
 
-Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` introspection methods.
+Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` introspection methods.
 
-<b>In all cases, JSimpleDB guarantees type safety</b>, even in the face of arbitrary refactoring of your code over time.
+<b>In all cases, Permazen guarantees type safety</b>, even in the face of arbitrary refactoring of your code over time.
 
 Since index maps are `NavigableMap`s, you can efficiently find the minimum or maximum value, create a restricted range of values, iterate values in forward or reverse order, etc.
 
@@ -463,7 +463,7 @@ Since index maps are `NavigableMap`s, you can efficiently find the minimum or ma
     }
 ```
 
-Since we have a `NavigableSet<Person>`, you may be wondering what sort order applies to `Person`. JSimpleDB sorts database objects by their unique object ID (the object ID is available via `JObject.getObjId()`). Object IDs are opaque 64-bit values. Newly created objects get a randomly generated value which avoids distributed database contention that would otherwise occur with an auto-increment counter.
+Since we have a `NavigableSet<Person>`, you may be wondering what sort order applies to `Person`. Permazen sorts database objects by their unique object ID (the object ID is available via `JObject.getObjId()`). Object IDs are opaque 64-bit values. Newly created objects get a randomly generated value which avoids distributed database contention that would otherwise occur with an auto-increment counter.
 
 Object ID's include an encoding of the object's type (i.e., Java model class) as a prefix. Therefore, objects of the same type sort together.
 
@@ -474,7 +474,7 @@ One final note: **reference fields are always indexed**; you don't need to speci
 You can also index complex fields, by indexing the `element` sub-field of a `Set` or `List`, or the `key` or `value` sub-field of a `Map`. For example:
 
 ```java
-@JSimpleClass
+@PermazenType
 public abstract class Student implements JObject {
 
   // Database Fields
@@ -519,12 +519,12 @@ public abstract class Student implements JObject {
 }
 ```
 
-In JSimpleDB, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/JField.html'><code>@JField</code></a> annotations are actually unnecessary except for `testScores.value`.
+In Permazen, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'><code>@JField</code></a> annotations are actually unnecessary except for `testScores.value`.
 
 Indexes are a perfect way to provide Java access to both sides of a one-to-many, many-to-one, or many-to-many relationship without there having to actually be any redundant information: you just query the index for the "inverse" side of the relationship:
 
 ```java
-@JSimpleClass
+@PermazenType
 public abstract class User implements JObject {
 
     // Get this user's account
@@ -532,7 +532,7 @@ public abstract class User implements JObject {
     public abstract void setAccount(Account account);
 }
 
-@JSimpleClass
+@PermazenType
 public abstract class Account implements JObject {
 
     // Get all users with this account
@@ -545,15 +545,15 @@ public abstract class Account implements JObject {
 
 Contrast with JPA, where it's possible for e.g., `parent.getChildren()` and `child.getParent()` to get out of sync.
 
-In JSimpleDB, indexes are always up-to-date, reflecting the current transaction state.
+In Permazen, indexes are always up-to-date, reflecting the current transaction state.
 
 #### Composite Indexes
 
-JSimpleDB also supports composite indexes. A composite index is an index on more than one field. Composite indexes are mainly useful when you need to efficiently sort on multiple fields at once:
+Permazen also supports composite indexes. A composite index is an index on more than one field. Composite indexes are mainly useful when you need to efficiently sort on multiple fields at once:
 
 ```java
 @JCompositeIndex(name = "byName", fields = { "lastName", "firstName" })
-@JSimpleClass
+@PermazenType
 public abstract class Person implements JObject {
 
     public abstract String getLastName();
@@ -569,7 +569,7 @@ public abstract class Person implements JObject {
 }
 ```
 
-A composite index on two fields is returned as an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/index/Index2.html'><code>Index2</code></a>, a composite index on three fields is returned as an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/index/Index2.html'><code>Index3</code></a>, etc.
+A composite index on two fields is returned as an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/index/Index2.html'><code>Index2</code></a>, a composite index on three fields is returned as an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/index/Index2.html'><code>Index3</code></a>, etc.
 
 Any higher-order index can be viewed as a lower-ordered index on any prefix of its indexed fields, e.g.:
 
@@ -589,7 +589,7 @@ Therefore, indexes on these two complex sub-fields can also be viewed as a type 
 For example:
 
 ```java
-@JSimpleClass
+@PermazenType
 public abstract class Student implements JObject {
 
     // This student's ranking of his/her teachers
@@ -617,7 +617,7 @@ public abstract class Student implements JObject {
 
 Back to our indexed `age` field, now suppose the question you need to frequently answer is not whether any person exists of a specific age, but whether a specifc `Person` has any _friend_ of a specific age.
 
-We just need to somehow intersect the set of that `Person`'s friends with the set of people of a specified age. This is the equivalent of an SQL `INNER JOIN`. JSimpleDB provides a clean way to do this.
+We just need to somehow intersect the set of that `Person`'s friends with the set of people of a specified age. This is the equivalent of an SQL `INNER JOIN`. Permazen provides a clean way to do this.
 
 First we need to make sure `friends` is declared as a `NavigableSet` (which is what it really is):
 
@@ -645,11 +645,11 @@ Then we just do the "join" via set intersection:
     }
 ```
 
-Reasoning about sets and operations like intersection, union, and difference is straightforward. The <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/util/NavigableSets.html'><code>NavigableSets</code></a> utility class provides efficient methods for set intersection, union, and difference. The sets must have comparable elements and a consistent sort order for those elements (this property is what allows the intersection operation to be efficient). JSimpleDB provides this consistent ordering for you in all of its returned sets.
+Reasoning about sets and operations like intersection, union, and difference is straightforward. The <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/util/NavigableSets.html'><code>NavigableSets</code></a> utility class provides efficient methods for set intersection, union, and difference. The sets must have comparable elements and a consistent sort order for those elements (this property is what allows the intersection operation to be efficient). Permazen provides this consistent ordering for you in all of its returned sets.
 
 ### Reference Paths
 
-In JSimpleDB reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming where you can only follow a reference in the forward direction, we can efficiently go in either direction. Use normal Java dereferencing for the forward direction, and `queryIndex()` for the inverse direction:
+In Permazen reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming where you can only follow a reference in the forward direction, we can efficiently go in either direction. Use normal Java dereferencing for the forward direction, and `queryIndex()` for the inverse direction:
 
 ```java
     // Who considers me a friend?
@@ -659,33 +659,33 @@ In JSimpleDB reference fields, including sub-fields of a collection field, are a
     }
 ```
 
-JSimpleDB defines a **reference path** as a sequence of steps through reference fields from some set of starting objects to a set of target objects; see <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/ReferencePath.html'><code>ReferencePath</code></a>. JSimpleDB also provides <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction.followReferencePath()</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/JTransaction.html'><code>JTransaction.invertReferencePath()</code></a> convenience methods:
+Permazen defines a **reference path** as a sequence of steps through reference fields from some set of starting objects to a set of target objects; see <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/ReferencePath.html'><code>ReferencePath</code></a>. Permazen also provides <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JTransaction.html'><code>JTransaction.followReferencePath()</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JTransaction.html'><code>JTransaction.invertReferencePath()</code></a> convenience methods:
 
 ```java
     // Who considers any of my friends a friend-of-a-friend?
     public Set<Person> whoConsidersAnyOfMyFriendsAFriendOfAFriend() {
         final JTransaction jtx = this.getTransaction();
-        final ReferencePath path = jtx.getJSimpleDB().parseReferencePath(
+        final ReferencePath path = jtx.getPermazen().parseReferencePath(
           Person.class, "friend.element.friend.element", false);
         return jtx.invertReferencePath(path, this.getFriends());
     }
 ```
 
-When traversing reference paths, JSimpleDB eliminates duplicates (caused by multiple routes to the same destination) as soon as possible. However, there's no magic surrounding how reference paths are followed. If you're not careful, you can create a combinatorial explosion when there is a high degree of fan-in.
+When traversing reference paths, Permazen eliminates duplicates (caused by multiple routes to the same destination) as soon as possible. However, there's no magic surrounding how reference paths are followed. If you're not careful, you can create a combinatorial explosion when there is a high degree of fan-in.
 
 Reference paths are the basis of the `@OnChange` annotation, described below.
 
 ### Snapshot Transactions
 
-JSimpleDB transactions can be thought of as containers for the state of objects. As with any other transactional database, when the transaction closes that state is no longer available.
+Permazen transactions can be thought of as containers for the state of objects. As with any other transactional database, when the transaction closes that state is no longer available.
 
 In the case of JPA, some state may be available after a transaction (detached objects), but exactly which state is often difficult to control or determine.
 
-To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", JSimpleDB provides <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/SnapshotJTransaction.html'>snapshot transactions</a>. Snapshot transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
+To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", Permazen provides <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/SnapshotJTransaction.html'>snapshot transactions</a>. Snapshot transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
 
 Snapshot transactions are initially empty; you can copy objects between any two transactions (of either kind) using the `JObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a list of reference paths, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
 
-Unlike in JPA, where detached objects are just plain objects, a snapshot transaction is a fully functional transaction and supports all JSimpleDB features such as index queries, reference inversion, validation, change notification, etc. As a result, your code works the same either way.
+Unlike in JPA, where detached objects are just plain objects, a snapshot transaction is a fully functional transaction and supports all Permazen features such as index queries, reference inversion, validation, change notification, etc. As a result, your code works the same either way.
 
 Snapshot transactions make a perfect foundation for user interface presentation models. You can create multiple independent snapshot transactions if needed and keep them around as long as you like. The only thing you can't do with a snapshot transaction is `commit()` it.
 
@@ -695,28 +695,28 @@ As mentioned above, the `JObject.copyIn()` and `JObject.copyOut()` methods can b
 
 The easy way to do that is using defined **copy cascades**. In short, you can configure any reference to be part of one or more defined copy cascades. The methods `JObject.cascadeCopyIn()` and `JObject.cascadeCopyOut()` can then be used to copy not only the target object, but all objects reachable through the specified cascade. Cascades can flow through reference fields in either the forward or reverse direction, and reference cycles are handled properly.
 
-Copy cascades are described in detail in the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/JField.html'>`@JField`</a> Javadoc.
+Copy cascades are described in detail in the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'>`@JField`</a> Javadoc.
 
 #### Serializing Data using Snapshot Transactions
 
-Snapshot transactions are also easy to serialize, send to a remote host, and deserialize - they are just a bunch of key/value pairs. When decoded, the recipient gets an object-level view of the data, can query indexes normally, etc. And if the sender and recipient are running different versions of the application, the normal JSimpleDB schema update semantics automatically handle any required schema migrations. Use `JSimpleDB.createSnapshotTransaction()` to create a snapshot transaction around decoded key/value data.
+Snapshot transactions are also easy to serialize, send to a remote host, and deserialize - they are just a bunch of key/value pairs. When decoded, the recipient gets an object-level view of the data, can query indexes normally, etc. And if the sender and recipient are running different versions of the application, the normal Permazen schema update semantics automatically handle any required schema migrations. Use `Permazen.createSnapshotTransaction()` to create a snapshot transaction around decoded key/value data.
 
-The <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/kv/util/KeyListEncoder.html'>`KeyListEncoder`</a> class has `readPairs()` and `writePairs()` methods for (de)serializing a key/value store. Also see the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/spring/package-summary.html'>`org.jsimpledb.spring`</a> package for various Spring `MessageConverter` implementations.
+The <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/util/KeyListEncoder.html'>`KeyListEncoder`</a> class has `readPairs()` and `writePairs()` methods for (de)serializing a key/value store. Also see the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/package-summary.html'>`io.permazen.spring`</a> package for various Spring `MessageConverter` implementations.
 
 ### Storage IDs
 
-Underneath the covers, every JSimpleDB model class, field, and composite index has a unique **storage ID**. Internally, database identity and overall schema structure are defined by storage ID's, not names. The storage ID's, in encoded form, are used to prefix keys in the underlying key/value store.
+Underneath the covers, every Permazen model class, field, and composite index has a unique **storage ID**. Internally, database identity and overall schema structure are defined by storage ID's, not names. The storage ID's, in encoded form, are used to prefix keys in the underlying key/value store.
 
 In other words, storage IDs provide a level of indirection between your Java code and database identity, allowing your Java code to change more freely while also providing a flexible, controlled and well-defined way to update database contents (if necessary) when the schema does change. See [Schema Management](#schema-management) for more info on schema updates.
 
-Unless you specify them explicitly, JSimpleDB will auto-generate storage ID's for you by hashing the name of the class, field, or composite index. So you normally do not need to bother with storage ID's.
+Unless you specify them explicitly, Permazen will auto-generate storage ID's for you by hashing the name of the class, field, or composite index. So you normally do not need to bother with storage ID's.
 
-For classes and fields, the JSimpleDB name defaults to the class's simple name or the field's Java bean property name. Therefore, by default, changing a class or getter method name will result in a schema change.
+For classes and fields, the Permazen name defaults to the class's simple name or the field's Java bean property name. Therefore, by default, changing a class or getter method name will result in a schema change.
 
 The way that storage ID's are encoded requires fewer bytes for smaller values. Values up to 250 only require one byte; values up to 506 only require two bytes, values up to 65,786 only require three bytes, etc. The default auto-generation of storage ID's results in values that encode in three bytes, i.e., in the range 507-65786. To save a few bytes, you can assign storage ID's explicitly if you want to:
 
 ```java
-@JSimpleClass(storageId = 100)
+@PermazenType(storageId = 100)
 public abstract class Person implements JObject {
 
     // My age
@@ -741,9 +741,9 @@ The key benefits of using database indexes are:
   * The derived information is kept up-to-date automatically
   * The database hides all the implementation details, keeping your application logic clean
 
-With JSimpleDB you can easily build your own arbitrary indexes, based on any derived information, that also satisfy these criteria.
+With Permazen you can easily build your own arbitrary indexes, based on any derived information, that also satisfy these criteria.
 
-Traditionally, in general this is hard part because it means tracking down all the places in your code that could possibly modify the information from which your index is derived and adding hooks in all those places. JSimpleDB makes solving this problem much easier.
+Traditionally, in general this is hard part because it means tracking down all the places in your code that could possibly modify the information from which your index is derived and adding hooks in all those places. Permazen makes solving this problem much easier.
 
 With traditional databases, sometimes you can make it work when the information is all contained in one object: then you can add intercept/update code into the setter methods of all the fields that affect the derived information. This extra code effectively serves as a trap for change notification, where it then updates the derived information.
 
@@ -757,9 +757,9 @@ In our present example, you would have to track down any code that either (a) al
 
 ### `@OnChange`
 
-With JSimpleDB, you can index virtually anything, based on any reachable information, using the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/OnChange.html'><code>@OnChange</code></a> annotation. The `@OnChange` annotation allows you to monitor arbitrarily distant changes by specifying the reference path to the change you want to monitor.
+With Permazen, you can index virtually anything, based on any reachable information, using the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnChange.html'><code>@OnChange</code></a> annotation. The `@OnChange` annotation allows you to monitor arbitrarily distant changes by specifying the reference path to the change you want to monitor.
 
-To maintain an index in JSimpleDB:
+To maintain an index in Permazen:
   1. Detect relevant changes via `@OnChange`-annotated methods
   1. Update the derived information when a change occurs
 
@@ -818,7 +818,7 @@ This index is maintained as efficiently as possible: we are notified only when a
 
 The average age is a simple example, but the indexed information can be arbitrary, e.g., the sum of your friends ages modulo 23, or whatever.
 
-By the way, JSimpleDB does not notify for "changes" that don't actually change anything, such as `person.setAge(21)` when the age equals `21`, or `person.getFriends().add(friend)` when `friend` is already in the set. Also, each object is only notified once about any particular change, even if the change is visible through multiple different routes through the reference path (this would necessarily involve a collection field somewhere on the path).
+By the way, Permazen does not notify for "changes" that don't actually change anything, such as `person.setAge(21)` when the age equals `21`, or `person.getFriends().add(friend)` when `friend` is already in the set. Also, each object is only notified once about any particular change, even if the change is visible through multiple different routes through the reference path (this would necessarily involve a collection field somewhere on the path).
 
 Of course, `@OnChange` notifications are handy for lots of other purposes besides custom indexes. For example, you might want to monitor some condition involving several related objects and generate an alert, etc. `@OnChange` notifications are also handy for validation scenarios involving distant dependencies (see [Validation](#validation)).
 
@@ -826,19 +826,19 @@ Of course, `@OnChange` notifications are handy for lots of other purposes beside
 
 Notice in the example we are tracking the size of the `friends` set manually. Why not just use `this.getFriends().size()`?
 
-In JSimpleDB invoking `size()` on a `Set` or `Map` requires an _O(n)_ time interation through the collection, which for very large collections can be a slow operation (invoking `size()` on a list is constant time, because list elements are explicitly indexed; lists have performance characteristics similar to `ArrayList`).
+In Permazen invoking `size()` on a `Set` or `Map` requires an _O(n)_ time interation through the collection, which for very large collections can be a slow operation (invoking `size()` on a list is constant time, because list elements are explicitly indexed; lists have performance characteristics similar to `ArrayList`).
 
 This may seem dumb - why not just keep track of the size? There is an important reason: allowing for reduced contention in distributed databases.
 
-Imagine a database with many distributed nodes on the network, and on each node an application is rapidly adding new objects to some `Set`. If JSimpleDB maintained a hidden `size` field with each collection, then that field would have to be updated with each insert, and therefore would be highly contended (i.e., causing a bottleneck), causing the database to be slow. Without it, however, the set elements can be added concurrently without conflict.
+Imagine a database with many distributed nodes on the network, and on each node an application is rapidly adding new objects to some `Set`. If Permazen maintained a hidden `size` field with each collection, then that field would have to be updated with each insert, and therefore would be highly contended (i.e., causing a bottleneck), causing the database to be slow. Without it, however, the set elements can be added concurrently without conflict.
 
-JSimpleDB leaves it up to you whether the size of a collection should be explicitly maintained. After all, the size of a collection is just another type of index (derived information).
+Permazen leaves it up to you whether the size of a collection should be explicitly maintained. After all, the size of a collection is just another type of index (derived information).
 
-To support such usage, JSimpleDB provides the `Counter` field type, which holds a `long` value and can be mutated via addition/subtraction without actually reading the value; on many key/value stores, this operation can be performed entirely without locking.
+To support such usage, Permazen provides the `Counter` field type, which holds a `long` value and can be mutated via addition/subtraction without actually reading the value; on many key/value stores, this operation can be performed entirely without locking.
 
 ### Lifecycle Notifications
 
-JSimpleDB provides notifications whenever a database object is created or deleted via the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/OnCreate.html'><code>@OnCreate</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/OnDelete.html'><code>@OnDelete</code></a> annotations:
+Permazen provides notifications whenever a database object is created or deleted via the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnCreate.html'><code>@OnCreate</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnDelete.html'><code>@OnDelete</code></a> annotations:
 
 ```java
 @OnCreate
@@ -862,31 +862,31 @@ Today, however, not only are the data sets too large for schema changes that loc
 
 Some NoSQL databases duck this question by being "schemaless", which really means "the schema is your problem, not mine". Other databases support the notion of an object version, but leave the rest to the application developer.
 
-An important goal of JSimpleDB is to provide a first class solution to this problem by providing explicit support to the application for schema maintenance and migration. In addition, the code for handling schema migration should live only in the data layer and not pollute the rest of the application. And finally, as always Java type safety should never be violated.
+An important goal of Permazen is to provide a first class solution to this problem by providing explicit support to the application for schema maintenance and migration. In addition, the code for handling schema migration should live only in the data layer and not pollute the rest of the application. And finally, as always Java type safety should never be violated.
 
 This support has several aspects.
 
 ### Schema Tracking
 
-JSimpleDB databases have an explicit notion of a **schema** as well as schema **version numbers**, and you must explicitly tell JSimpleDB what schema version number you are using before you can do anything with a database. If the schema you are intending to use conflicts with what's recorded in the database, you will get an error. JSimpleDB simply won't let you inadvertently read or write data in an incompatible way.
+Permazen databases have an explicit notion of a **schema** as well as schema **version numbers**, and you must explicitly tell Permazen what schema version number you are using before you can do anything with a database. If the schema you are intending to use conflicts with what's recorded in the database, you will get an error. Permazen simply won't let you inadvertently read or write data in an incompatible way.
 
 A schema is defined as a set of object types, the fields in those object types, and any associated composite indexes. Each object type, field, and composite index is identified by its unique storage ID. Therefore, changes only to the names of things do not require a schema change.
 
-Internally, schemas are represented by <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
+Internally, schemas are represented by <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
 
-JSimpleDB allows arbitrary changes between schema versions, with one exception: a field cannot change types between two schema versions and also be indexed in both of those schema versions.
+Permazen allows arbitrary changes between schema versions, with one exception: a field cannot change types between two schema versions and also be indexed in both of those schema versions.
 
-JSimpleDB allows field storage ID's to be reused in different object types. This facilitates moving fields around in the Java type hierarchy. For example, if a schema change refactors the `Vehicle` class, replacing it with `Car` and `Truck` classes, then an existing `licensePlate` field could be copied into both `Car` and `Truck` without change -- or simply put into a common `Vehicle` abstract superclass. Then, for example, an index on the `licensePlate` field would contain both `Car`s and `Truck`s.
+Permazen allows field storage ID's to be reused in different object types. This facilitates moving fields around in the Java type hierarchy. For example, if a schema change refactors the `Vehicle` class, replacing it with `Car` and `Truck` classes, then an existing `licensePlate` field could be copied into both `Car` and `Truck` without change -- or simply put into a common `Vehicle` abstract superclass. Then, for example, an index on the `licensePlate` field would contain both `Car`s and `Truck`s.
 
 ### Schema Verification
 
-Within each JSimpleDB database is recorded the version and associated `SchemaModel` of every schema version used by any object in the database. When a JSimpleDB database is initialized, a schema and schema vesion number is generated from your annotated classes, and the first thing that occurs in each new transaction is a (quick) verification that the generated schema matches what's recorded under that version number in the database.
+Within each Permazen database is recorded the version and associated `SchemaModel` of every schema version used by any object in the database. When a Permazen database is initialized, a schema and schema vesion number is generated from your annotated classes, and the first thing that occurs in each new transaction is a (quick) verification that the generated schema matches what's recorded under that version number in the database.
 
-If there is a mismatch, an `InvalidSchemaException` exception is thrown. If the database has no record of that schema version, and you have configured JSimpleDB to allow recording new schemas, it will write the new schema into the database and proceed normally. If JSimpleDB is configured to not allow recording new schemas, an exception is thrown (more on when to enable this setting below).
+If there is a mismatch, an `InvalidSchemaException` exception is thrown. If the database has no record of that schema version, and you have configured Permazen to allow recording new schemas, it will write the new schema into the database and proceed normally. If Permazen is configured to not allow recording new schemas, an exception is thrown (more on when to enable this setting below).
 
 ### Object Versions
 
-In addition to tracking the schemas, JSimpleDB also records with each object the version of the schema according to which the object was written. This tells us what fields are part of that particular object.
+In addition to tracking the schemas, Permazen also records with each object the version of the schema according to which the object was written. This tells us what fields are part of that particular object.
 
 So now imagine two different application servers talking to the same database, but using two different schema versions. If they are both creating objects, then the database might contain objects of the same object type but having different versions and therefore containing different fields.
 
@@ -897,8 +897,8 @@ Here is what happens when an object with version X is read by the application se
     * Newly added fields, and fields that have changed type, are initialized to their default values
     * All other fields stay the same
     * Any associated indexes are updated as necessary
-  1. Any configured <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/JField.html'><code>@JField.upgradeConversion()</code></a> policies are applied to automatically convert values for simple fields that have changed type.
-  1. Any <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with these parameters:
+  1. Any configured <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'><code>@JField.upgradeConversion()</code></a> policies are applied to automatically convert values for simple fields that have changed type.
+  1. Any <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with these parameters:
     * The old schema version
     * The new schema version
     * Either a `Map<String, Object>` containing all of the old field values indexed by name, or a `Map<Integer, Object>` containing all of the old field values indexed by storage ID (depending on the method's declared parameters)
@@ -961,26 +961,26 @@ During phase 1, all objects stay at schema version #1. During phase 2, objects a
 
 Voilà - an incremental, multi-node rolling application upgrade across releases using incompatible schema versions and with no downtime.
 
-Note that release 2.0 of your software will need to configure JSimpleDB to allow the addition of new schemas. Once phase 2 is complete, this setting can be turned back off.
+Note that release 2.0 of your software will need to configure Permazen to allow the addition of new schemas. Once phase 2 is complete, this setting can be turned back off.
 
-The JSimpleDB CLI utility allows you to inspect all schema versions recorded in a database. You can also remove any obsolete schemas when there are no more remaining objects with that version.
+The Permazen CLI utility allows you to inspect all schema versions recorded in a database. You can also remove any obsolete schemas when there are no more remaining objects with that version.
 
 ## Validation
 
-JSimpleDB supports automatic incremental verification of JSR 303 validation constraints. By "incremental" we mean only those objects containing a field that has actually changed are (re)validated. Each time an object field is changed, the object is added to an internal validation queue (if not already on it). The validation queue is processed automatically on `commit()`, and if validation fails, a `ValidationException` is thrown.
+Permazen supports automatic incremental verification of JSR 303 validation constraints. By "incremental" we mean only those objects containing a field that has actually changed are (re)validated. Each time an object field is changed, the object is added to an internal validation queue (if not already on it). The validation queue is processed automatically on `commit()`, and if validation fails, a `ValidationException` is thrown.
 
-What is described above is the same as supplied by e.g., JPA. However, JSimpleDB also adds a few additional useful features.
+What is described above is the same as supplied by e.g., JPA. However, Permazen also adds a few additional useful features.
 
   * You can manually add any object to the validation queue by invoking `revalidate()` on that object.
   * You can trigger processing of the validation queue at any time via `JTransaction.validate()`, or empty the queue via `JTransaction.resetValidationQueue()`
   * You can supply custom validation logic by annotating a method with `@Validate`. All such methods will be invoked when the object is validated.
   * Combining `@Validate` with `@OnChange` allows you to validate complex, multi-object constraints (see below)
 
-Note that JSimpleDB validates on a per-object basis. Therefore, the `@Valid` constraint, which causes validation to recurse through reference(s) to other objects, is redundant and rarely needed. Instead, ensure each individual object is added to the validation queue as necessary when changed.
+Note that Permazen validates on a per-object basis. Therefore, the `@Valid` constraint, which causes validation to recurse through reference(s) to other objects, is redundant and rarely needed. Instead, ensure each individual object is added to the validation queue as necessary when changed.
 
 ### Configuring Validation
 
-When creating a new JSimpleDB transaction, you specify the `ValidationMode` for the transaction. The default is `AUTOMATIC` which gives the behavior described above. The available options are:
+When creating a new Permazen transaction, you specify the `ValidationMode` for the transaction. The default is `AUTOMATIC` which gives the behavior described above. The available options are:
   * `DISABLED` - no validation will be performed, even if you invoke `JTransaction.validate()` explicitly
   * `MANUAL` - validation is only performed when you invoke `JTransaction.validate()` explicitly; changes to fields with JSR 303 annotations do _not_ enqueue the object for validation
   * `AUTOMATIC` - validation is performed when you invoke `JTransaction.validate()` explicitly, and automatically on `commit()`; changes to fields with JSR 303 annotations automatically enqueue the object for validation
@@ -991,7 +991,7 @@ Although `javax.validation.constraints` provides many handy validation constrain
 
 For example, suppose each `Person` may have both `friends` and `enemies` and you have a constraint that says nobody can be both a friend and an enemy. This kind of constraint is difficult to handle efficiently with traditional ORM solutions.
 
-With JSimpleDB, this is easy to do by following these steps:
+With Permazen, this is easy to do by following these steps:
   1. Add a `@Validate`-annotated method that checks the constraint
   1. Detect relevant changes via `@OnChange` and enqueue for validation
 
@@ -1019,12 +1019,12 @@ An important point here is that the validation constraint is only checked when r
 
 ### Uniqueness Constraints
 
-In addition to JSR 303 validation and the `@Validate` annnotation, JSimpleDB also supports validation of uniqueness constraints on simple fields. These constraints verify that each object's value in some field is unique among all objects containing that field. Fields with uniqueness constraints must be indexed.
+In addition to JSR 303 validation and the `@Validate` annnotation, Permazen also supports validation of uniqueness constraints on simple fields. These constraints verify that each object's value in some field is unique among all objects containing that field. Fields with uniqueness constraints must be indexed.
 
 For example, this code would ensure all usernames were unique:
 
 ```java
-@JSimpleClass
+@PermazenType
 public abstract class User implements JObject {
 
     @JField(indexed = true, unique = true)
@@ -1035,7 +1035,7 @@ public abstract class User implements JObject {
 
 #### Excluded Values
 
-Often there is a special value or two that you want to exclude from a uniqueness constraint, for example null values, or a value of zero. JSimpleDB gives you complete flexibility using the `uniqueExclude()` property.
+Often there is a special value or two that you want to exclude from a uniqueness constraint, for example null values, or a value of zero. Permazen gives you complete flexibility using the `uniqueExclude()` property.
 
 For example:
 
@@ -1047,15 +1047,15 @@ public abstract void setPriority(float priority);
 
 ## Spring Integration
 
-JSimpleDB includes support for use with the <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a>, including a <a href='http://docs.spring.io/spring/docs/current/javadoc-api/?org/springframework/transaction/PlatformTransactionManager.html'><code>PlatformTransactionManager</code></a> that integrates with Spring's <a href='http://docs.spring.io/spring/docs/current/javadoc-api/?org/springframework/transaction/annotation/Transactional.html'><code>@Transactional</code></a> annotation.
+Permazen includes support for use with the <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a>, including a <a href='http://docs.spring.io/spring/docs/current/javadoc-api/?org/springframework/transaction/PlatformTransactionManager.html'><code>PlatformTransactionManager</code></a> that integrates with Spring's <a href='http://docs.spring.io/spring/docs/current/javadoc-api/?org/springframework/transaction/annotation/Transactional.html'><code>@Transactional</code></a> annotation.
 
-See the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/spring/package-summary.html'>API Javadocs</a> for more info.
+See the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/package-summary.html'>API Javadocs</a> for more info.
 
 ## Command Line Interface
 
-JSimpleDB includes a command line interface (CLI) program just like most databases do. However, JSimpleDB's CLI can parse Java expressions, allowing you to work in your data's natural language.
+Permazen includes a command line interface (CLI) program just like most databases do. However, Permazen's CLI can parse Java expressions, allowing you to work in your data's natural language.
 
-The JSimpleDB CLI has these features:
+The Permazen CLI has these features:
 * Database maintenance commands
  * Schema inspection and management
  * XML import/export
@@ -1069,19 +1069,19 @@ The JSimpleDB CLI has these features:
  * Extended expression syntax with built-in functions such as `concat()`, etc.
  * Include your own custom functions, defined by annotated classes on the classpath
 
-Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/demo/package-summary.html'>here</a>). Lines are wrapped for clarity.
+Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/demo/package-summary.html'>here</a>). Lines are wrapped for clarity.
 
 First, we count how many planets there are and then show them sorted by mass:
 ```
-jsimpledb: automatically configuring demo database using the following flags:
-  --xml demo-database.xml --classpath demo-classes --model-pkg org.jsimpledb.demo
-Welcome to JSimpleDB. You are in JSIMPLEDB mode. Type `help' for help.
+permazen: automatically configuring demo database using the following flags:
+  --xml demo-database.xml --classpath demo-classes --model-pkg io.permazen.demo
+Welcome to Permazen. You are in PERMAZEN mode. Type `help' for help.
 
-JSimpleDB> import org.jsimpledb.demo.*      # works the same as Java's import statement
-JSimpleDB> import java.util.*
-JSimpleDB> eval all(Planet.class).size()    # count how many planets there are
+Permazen> import io.permazen.demo.*      # works the same as Java's import statement
+Permazen> import java.util.*
+Permazen> eval all(Planet.class).size()    # count how many planets there are
 9
-JSimpleDB> eval queryIndex(                 # show all planets sorted by mass
+Permazen> eval queryIndex(                 # show all planets sorted by mass
     Planet.class, "mass", Float.class).asMap()
     .values().stream().flatMap(Collection::stream)
     .forEach(p -> print(String.format("Name: %-10s Mass: %.0f", p.name, p.mass)))
@@ -1096,78 +1096,78 @@ Name: Saturn     Mass: 568000005560064000000000000
 Name: Jupiter    Mass: 1897999959991329600000000000
 ```
 
-You can see the use of the built-in top-level functions `all()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
+You can see the use of the built-in top-level functions `all()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
 
 Now let's set a few variables for some planets we are interested in:
 
 ```
-JSimpleDB> eval $earth = all(Planet.class).stream()
+Permazen> eval $earth = all(Planet.class).stream()
     .filter(p -> p.name.equals("Earth")).findAny().get()
-org.jsimpledb.demo.Planet$$JSimpleDB@364ee37d
-JSimpleDB> eval $earth.mass
+io.permazen.demo.Planet$$Permazen@364ee37d
+Permazen> eval $earth.mass
 5.97E24
-JSimpleDB> eval $jupiter = all(Planet.class).stream()
+Permazen> eval $jupiter = all(Planet.class).stream()
     .filter(p -> p.name.equals("Jupiter")).findAny().get()
-org.jsimpledb.demo.Planet$$JSimpleDB@4cd452db
+io.permazen.demo.Planet$$Permazen@4cd452db
 ```
 
 Note Java bean properties can be accessed using dot-property notation. Let's show Jupiter's moons:
 
 ```
-JSimpleDB> eval $jupiter.satellites
-[org.jsimpledb.demo.Moon$$JSimpleDB@3963a1b8, org.jsimpledb.demo.Moon$$JSimpleDB@3c0e5477, ...
+Permazen> eval $jupiter.satellites
+[io.permazen.demo.Moon$$Permazen@3963a1b8, io.permazen.demo.Moon$$Permazen@3c0e5477, ...
 ```
 
 Instead of their `toString()` values, let's show their names:
 
 ```
-JSimpleDB> import java.util.stream.*
-JSimpleDB> eval $jupiter.satellites.stream().map(Planet::getName).collect(Collectors.toList())
+Permazen> import java.util.stream.*
+Permazen> eval $jupiter.satellites.stream().map(Planet::getName).collect(Collectors.toList())
 [Io, Europa, Ganymede, Callisto]
 ```
 
 You can use the built-in command `transform` for the same effect:
 
 ```
-JSimpleDB> eval transform($jupiter.satellites, $s, $s.name)
+Permazen> eval transform($jupiter.satellites, $s, $s.name)
 [Io, Europa, Ganymede, Callisto]
 ```
 
 The CLI extends regular Java operators with additional smarts. For example, the `&` operator, when applied to two `Set`s, will intersect them. For example, to find all moons of Jupiter above a certain mass:
 
 ```
-JSimpleDB> eval $jupiter_moons = $jupiter.satellites
+Permazen> eval $jupiter_moons = $jupiter.satellites
     .stream().map(Moon::getName).collect(Collectors.toSet())
 [Io, Europa, Callisto, Ganymede]
-JSimpleDB> eval $heavy_objects = queryIndex(Object.class, "mass", Float.class)
+Permazen> eval $heavy_objects = queryIndex(Object.class, "mass", Float.class)
     .asMap().tailMap(1e23f).values()
     .stream().flatMap(Collection::stream)
     .map(Body::getName).collect(Collectors.toSet())
 [Earth, Mars, Neptune, Jupiter, Saturn, Venus, Uranus, Callisto, Titan, Mercury, Sun, Ganymede]
-JSimpleDB> eval $jupiter_moons & $heavy_objects
+Permazen> eval $jupiter_moons & $heavy_objects
 [Callisto, Ganymede]
 ```
 
 Objects can be referred to using object ID literals, which have the form `@` followed by 16 hex digits:
 
 ```
-JSimpleDB> eval $jupiter.objId
+Permazen> eval $jupiter.objId
 fc21bf0000000005
-JSimpleDB> eval @fc21bf0000000005.name
+Permazen> eval @fc21bf0000000005.name
 Jupiter
 ```
 
 ## Vaadin GUI
 
-JSimpleDB also includes a Vaadin-based graphical user interface (GUI). It provides a way to view and edit objects in a JSimpleDB database, as well as perform queries using the same Java syntax supported by the CLI.
+Permazen also includes a Vaadin-based graphical user interface (GUI). It provides a way to view and edit objects in a Permazen database, as well as perform queries using the same Java syntax supported by the CLI.
 
 The GUI is entirely auto-generated from your Java model classes.
 
 ## Core Database Layer
 
-JSimpleDB is implemented in two distinct layers: the upper "JSimpleDB" layer, which is the layer you normally work with, and the "core API" layer, which is independent of the Java language. Think of the JSimpleDB layer as the "object" layer and the core API layer as the "data" layer. This separation is critical for maintaining rigorous data integrity in the database itself, while also allowing complete flexibility at the Java level.
+Permazen is implemented in two distinct layers: the upper "Permazen" layer, which is the layer you normally work with, and the "core API" layer, which is independent of the Java language. Think of the Permazen layer as the "object" layer and the core API layer as the "data" layer. This separation is critical for maintaining rigorous data integrity in the database itself, while also allowing complete flexibility at the Java level.
 
-This section gives an overview of the core API layer. Normally the core API can be ignored; instead, you should only ever need to think in Java. However, an understanding of the core API layer can elucidate how JSimpleDB works. See the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/core/package-summary.html'>core API Javadoc</a> for implementation details.
+This section gives an overview of the core API layer. Normally the core API can be ignored; instead, you should only ever need to think in Java. However, an understanding of the core API layer can elucidate how Permazen works. See the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/package-summary.html'>core API Javadoc</a> for implementation details.
 
 The core API layer has its own notion of schema, objects, data types, references, etc., which mostly models Java but has a few important differences. In particular, core API "objects" are really just "structures", and references and `enum` types are handled differently.
 
@@ -1209,4 +1209,4 @@ Use of storage ID's can change arbitrarily across schema versions, subject to th
 * The storage ID of an object type cannot also be used for an indexed field.
 * The same storage ID cannot be used for two indexed fields having different types.
 
-JSimpleDB validates all of this for you, and will throw an exception if you try to do anything invalid.
+Permazen validates all of this for you, and will throw an exception if you try to do anything invalid.

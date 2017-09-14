@@ -1,35 +1,4 @@
-This documents some "best practices" and useful tricks when using JSimpleDB.
-
-## Adding `toString()` Methods
-
-It's handy for debugging to give your model objects a `toString()` method that displays the contents of all fields. In release 2.1.5 and later, you can use `ObjDumper` for this:
-
-```java
-import org.jsimpledb.core.util.ObjDumper;
-
-@JSimpleClass
-public abstract class User implements JObject {
-
-    ...
-
-    @Override
-    public String toString() {
-        return ObjDumper.toString(this.getTransaction().getTransaction(), this.getObjId(), 16);
-    }
-}
-```
-
-The resulting output will look something like this:
-
-```
-object fc07c00f776f6567 type User#2235 version 5
-    username = "acobbs"
-   createdOn = 2016-07-21T21:21:09.406Z
-      status = ACTIVE
-    ...etc...
-```
-
-Of course, the field content is only available if the object's associated transaction is still valid. If this is not the case, only the first line above is shown.
+This documents some "best practices" and useful tricks when using Permazen.
 
 ## Static Methods for Queries
 
@@ -38,7 +7,7 @@ Instead of having a DAO (data access objects) layer, just put your query methods
 For example,
 
 ```java
-@JSimpleClass
+@PermazenType
 public abstract class User implements JObject {
 
   // Fields
@@ -77,7 +46,7 @@ Often a singleton database instance is needed.
 This is easy; here's an example:
 
 ```java
-@JSimpleClass
+@PermazenType
 public abstract class Config {
 
     /**
@@ -98,7 +67,7 @@ public abstract class Config {
 
 ## Getting Objects Out Of Transactions
 
-Applications often need access to database objects after a transaction closes. Unlike JPA, where you can keep using "detached" database objects after a transaction closes (sort-of), JSimpleDB database objects become inaccessible once a transaction closes. Therefore, if you need to access object data after closing a transaction, you must explicitly "copy out" the database objects into a separate, in-memory transaction while the database transaction is still open.
+Applications often need access to database objects after a transaction closes. Unlike JPA, where you can keep using "detached" database objects after a transaction closes (sort-of), Permazen database objects become inaccessible once a transaction closes. Therefore, if you need to access object data after closing a transaction, you must explicitly "copy out" the database objects into a separate, in-memory transaction while the database transaction is still open.
 
 Although this adds an extra step, it has two benefits: it gives you more precise control over exactly what data gets held in memory after a transaction closes, and because the in-memory transaction behaves just like any other transaction, you can query your "detached" data using index queries, query for objects by type, etc.
 
@@ -116,7 +85,7 @@ public User findUser(Predicate<? super User> predicate) {
 
 It's often the case that a database object has some related objects that should go with it when doing such a copy. For example, you probably want to display each `User`'s account name in some table of users in the GUI, etc.. So each `User` has its `Account` as a "related object", and you always want an object's "related objects" to also be copied out with it.
 
-JSimpleDB supports the notion of _copy cascades_, which are useful for copying an entire graph of related objects at once, using the methods `JObject.cascadeCopyIn()` and `JObject.cascadeCopyOut()`. These methods take a cascade name parameter, which determines which reference fields to traverse during the copy.
+Permazen supports the notion of _copy cascades_, which are useful for copying an entire graph of related objects at once, using the methods `JObject.cascadeCopyIn()` and `JObject.cascadeCopyOut()`. These methods take a cascade name parameter, which determines which reference fields to traverse during the copy.
 
 Copy cascades are similar to JPA's cascades for persist, merge, etc. but are more flexible in several ways.
 
@@ -214,7 +183,7 @@ Of course, instead of using interfaces like `HasDatabaseInstance`, you have the 
 
 ## Transaction Retries
 
-JSimpleDB key/value stores are permitted to throw `RetryTransactionException`s in cases of conflicts, optimistic lock failure, deadlock avoidance, etc.
+Permazen key/value stores are permitted to throw `RetryTransactionException`s in cases of conflicts, optimistic lock failure, deadlock avoidance, etc.
 In fact, any database that supports simultaneous transactions and guarantees a basic level of transaction consistency will have such an exception.
 
 For some key/value stores, a `RetryTransactionException` can mean that the transaction may have actually succeeded. In fact, this scenario is inevitable with any distributed database.
@@ -232,7 +201,7 @@ public void doWhatever() {
 Moreover, because a retried exception may have actually succeeded the first time, transactions must be written so as to be idempotent. Often this is already the case (e.g., creating a new user where the username must be unique), but in cases where it's not, the `java.util.UUID` class can be used make things idempotent:
 
 ```java
-@JSimpleClass
+@PermazenType
 public abstract class AccountCharge {
 
     public abstract String getUsername();
@@ -274,7 +243,7 @@ public abstract class AccountCharge {
 
 ## Notifications via Key Watches
 
-JSimpleDB supports a lock-free `Counter` data type. This means that multiple transactions can adjust the counter value without creating conflicts.
+Permazen supports a lock-free `Counter` data type. This means that multiple transactions can adjust the counter value without creating conflicts.
 
 Aside from the obvious use case of counting things, `Counter` fields are also useful when combined with *key watches* as a way to implement automated notifications, especially across a distributed database.
 
@@ -287,7 +256,7 @@ The power of notifications is enhanced when combined with `@OnChange` methods. N
 For example, suppose a manager wants to be notified whenever the average salary of all of his direct reports exceeds his own salary so he can ask for a raise:
 
 ```java
-@JSimpleClass
+@PermazenType
 public class Employee implements JObjecgt {
 
   // Fields
@@ -376,24 +345,25 @@ In particular, use it when implementing a paging table view with *Previous* and 
 
 #### Build-Time Schema Checks
 
-JSimpleDB verifies schema compatibility at the start of each transaction, and the schema is derived automatically from your Java classes, so it's important to know when changes to your Java classes are going to result in a new, incompatible schema. While this safety guarantee is good, it's nice to know about any problems at build time rather than at run time.
+Permazen verifies schema compatibility at the start of each transaction, and the schema is derived automatically from your Java classes, so it's important to know when changes to your Java classes are going to result in a new, incompatible schema. While this safety guarantee is good, it's nice to know about any problems at build time rather than at run time.
 
-If you build using Maven, you can use the [JSimpleDB Maven Plugin](http://permazen.github.io/permazen/site/jsimpledb-maven-plugin/plugin-info.html) to check. For `ant` users, the JSimpleDB [ant task](http://permazen.github.io/permazen/site/apidocs/index.html?org/jsimpledb/ant/SchemaGeneratorTask.html) works similarly.
+If you build using Maven, you can use the [Permazen Maven Plugin](http://permazen.github.io/permazen/site/permazen-maven-plugin/plugin-info.html) to check. For `ant` users, the Permazen [ant task](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/ant/SchemaGeneratorTask.html) works similarly.
 
 #### Schema Garbage Collection
 
-JSimpleDB records information about each schema in use in a special meta-data area of the key/value database. As the current schema changes over time, obsolete schema version meta-data accumulates. Although it doesn't take up much room, you can choose to "garbage collect" these obsolete schema versions. There is a CLI command for doing this, or you can do it programmatically. For example, in simple setups (e.g., only a single node and therefore no rolling upgrades), you may want to garbage collect obsolete schemas programmatically.
+Permazen records information about each schema in use in a special meta-data area of the key/value database. As the current schema changes over time, obsolete schema version meta-data accumulates. Although it doesn't take up much room, you can choose to "garbage collect" these obsolete schema versions. There is a CLI command for doing this, or you can do it programmatically. For example, in simple setups (e.g., only a single node and therefore no rolling upgrades), you may want to garbage collect obsolete schemas programmatically.
 
 The example below does two things: (a) upgrade all objects to the current schema version, then (b) discards meta-data regarding any obsolete schema versions. Note that `deleteSchemaVersion()` will throw an exception if any objects having that version still exist (for safety), so in the code below (a) must occur prior to (b). Alternatively, you could perform step (b) without upgrading everything in step (a) if you only delete schema versions having no remaining objects; this additional condition is shown in the commented out line.
 
 ```java
+import io.permazen.JObject;
+import io.permazen.JTransaction;
+import io.permazen.core.Transaction;
+
 import java.util.ArrayList;
 
 import javax.annotation.PostConstruct;
 
-import org.jsimpledb.JObject;
-import org.jsimpledb.JTransaction;
-import org.jsimpledb.core.Transaction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
