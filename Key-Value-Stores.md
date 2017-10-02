@@ -58,6 +58,16 @@ Secondly, for some key/value databases, the data seen in a transaction is not gu
 
 Permazen includes [support](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/mvcc/SnapshotKVDatabase.html) for converting any `AtomicKVStore` into a full-fledged transactional `KVdatabase`, using a straightforward MVCC versioning scheme that provides linearizable semantics. As you might guess, this involves creating transactions by taking atomic snapshots and wrapping them in `MutableView`'s, applying the batched mutations on transaction `commit()`, and performing conflict resolution to ensure consistency (see [`Reads`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/mvcc/Reads.html) and [`Writes`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/mvcc/Writes.html)).
 
+## Performance Considerations
+
+When using SQL technologies, it is typical for an entire row to be read at once (rather than each column one at a time), and it is also common for queries to contain joins. The joins serve not only to specify what data to return, but also to _batch_ that data, so that a single query can return more data, and the latency associated with performing a query can be amortized over a larger amount of data.
+
+The Permazen key/value API does not (yet) support an analogous way to "batch" query results. As a result, when there is high latency associated with querying the key/value store (such as when using JDBC over a network connection), Permazen is likely to be much slower for bulk reads.
+
+This can be partially mitigated by using the [`CachingKVDatabase`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/caching/CachingKVDatabase.html), which will perform read-ahead on key/value pairs using background threads. Note however that if using SQL, some JDBC connections (e.g., MySQL Connector/J), while thread-safe, are not designed for multi-threaded operation. For these the `CachingKVDatabase` may perform better when configured with a single thread. But even if fully multi-threaded, the caching layer cannot predict queries to disconnected regions of the key space.
+
+Extending the key/value API to support batch queries, and taking advantage of this support in the existing key/value stores (especially SQL ones), is an area of current development.
+
 ## `KVDatabase` Implementations
 
 Permazen includes the following key/value implementations and support modules. Feel free to contribute, or write your own!
@@ -78,6 +88,6 @@ Permazen includes the following key/value implementations and support modules. F
 | `kv-simple`    | [`SimpleKVDatabase`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/SimpleKVDatabase.html) | In-memory `TreeMap` | Memory-only implementation. Supports concurrent transactions via a straightforward shared/exclusive range locking scheme. |
 | `kv-simple`    | [`XMLKVDatabase`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/XMLKVDatabase.html) | In-memory `TreeMap` backed by a flat XML file | A `SimpleKVDatabase` that persists the entire data to a flat file after each commit. |
 | `kv-spanner`    | [`SpannerKVDatabase`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/spanner/SpannerKVDatabase.html) | [Google Spanner](https://cloud.google.com/spanner/) | Spanner provides an `AtomicKVStore` type of API, but with the additional feature that Google does the conflict resolution for you when applying mutations. `SpannerKVDatabase` is a straightforward MVCC-style implementation on top of this. Recommended to also use a `CachingKVDatabase` layer. Supports mutable snapshots. |
-| `kv-sql`    | [`SQLKVDatabase`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/sql/SQLKVDatabase.html) | SQL/JDBC | Support class for SQL databases. Defines a single table with `key` and `value` binary columns. `MySQLKVDatabase, `MSSQLKVDatabase`, `SQLiteKVDatabase, and `CockroachKVDatabase` are subclasses of `SQLKVDatabase`. |
+| `kv-sql`    | [`SQLKVDatabase`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/sql/SQLKVDatabase.html) | SQL/JDBC | Support class for SQL databases. Defines a single table with `key` and `value` binary columns. `MySQLKVDatabase, `MSSQLKVDatabase`, `SQLiteKVDatabase, and `CockroachKVDatabase` are subclasses of `SQLKVDatabase`. Likely to be slower if queries are going over a network. |
 | `kv-sqlite`    | [`SQLiteKVDatabase`](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/sqlite/SQLiteKVDatabase.html) | [JDBC Wrapper](https://github.com/xerial/sqlite-jdbc) for [SQLite](http://sqlite.org/)  | Straightforward SQL-style implementation on top of the popular SQLite database. Good choice if you want a simple but mainstream solution. |
 
