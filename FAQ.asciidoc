@@ -525,12 +525,13 @@ Currently the following key/value stores are supported:
 
 * Any http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/sql/package-summary.html[SQL database]
 * http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/spanner/SpannerKVDatabase.html[Google Spanner]
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/fdb/FoundationKVDatabase.html[FoundationDB] (no longer available)
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/fdb/FoundationKVDatabase.html[FoundationDB]
 * http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
 * http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/rocksdb/RocksDBKVDatabase.html[RocksDB] - uses the RocksDB JNI adapter
 * http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/leveldb/LevelDBKVDatabase.html[LevelDB] - uses the LevelDB Java API
 * http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/array/ArrayKVDatabase.html[Array] - optimized for reads and memory efficiency
 * http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/raft/RaftKVDatabase.html[Raft Distributed Database] - fully consistent clustered database
+* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/xodus/XodusKVDatabase.html[Xodus]
 * For testing, prototyping, and/or non durable usage:
 ** http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/SimpleKVDatabase.html[In-memory database]
 ** http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/XMLKVDatabase.html[XML flat file database]
@@ -555,7 +556,7 @@ A persistence technology that doesn't provide consistent, ACID-compliant
 transactions can be too difficult for programmers to reason about. In
 addition, recently there has been a change in the traditional belief
 that you can't have both ACID compliance and scalability:
-https://cloud.google.com/spanner[Google Cloud Spanner] and (previously) FoundationDB are
+https://cloud.google.com/spanner[Google Cloud Spanner] and FoundationDB are
 http://highscalability.com/blog/2012/9/24/google-spanners-most-surprising-revelation-nosql-is-out-and.html[proving
 this assumption wrong].
 
