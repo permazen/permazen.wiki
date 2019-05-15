@@ -4,7 +4,7 @@ Here's a quick comparison between Permazen and JPA, the most common Java persist
 
 | **Feature/Issue** | **JPA** | **Permazen** |
 |:------------------|:--------|:--------------|
-| Maturity level    | Mature; since 2006 | Adolescent; since 2014 |
+| Maturity level    | Mature; since 2006 | Mature; since 2014 |
 | Underlying database | SQL only | Any key/value store (including SQL) |
 | Query language    | JPQL, SQL, Criteria | None; just use regular Java |
 | Compile-time type safety | Only with Criteria | Always        |
