@@ -398,3 +398,7 @@ public class SchemaScrubber {
     }
 }
 ```
+
+Note you can also do this via the CLI:
+  * `eval all().forEach(JObject::upgrade)` will upgrade the entire database
+  * `jsck -gc` garbage collects unused schema versions
