@@ -117,9 +117,9 @@ the core API layer. The "objects" in the core API layer are just data
 structures: there is no explicit notion of class, inheritance, or
 methods (it is the job of the Permazen layer to perform that mapping).
 
-*Java Layer*
+*Java Model Layer*
 
-The *Java* layer sits on top of the core API layer. It provides the
+The *Java* (or *Permazen*) layer sits on top of the core API layer. It provides the
 developer-friendly, Java-centric view of the core API layer. You
 normally only need to deal with the Permazen layer.
 
@@ -248,12 +248,10 @@ public abstract class Vehicle {
     BLUE
   }
 
-  @JField(name = "color2")
   public abstract Color getColor();
   public abstract void setColor(Color color);
 
-  // Semantic update for version 1 -> 2
-  @OnVersionChange(oldVersion = 1, newVersion = 2)
+  @OnVersionChange
   private void update(Map<String, Object> prev) {
     EnumValue colorName = ((EnumValue)prev.get("color")).getName();
     if (colorName.endsWith("_GREEN"))
@@ -416,8 +414,10 @@ reality obvious.
 
 The more "correct" thing to do would be to add a new private field that
 contained the lowercase version of the user's name, somehow always keep
-it up to date, and then index that field. Permazen makes this easy
-using the `@OnChange` annotation:
+it up to date, and then index that field.
+
+Permazen makes this easy using the `@OnChange` annotation. The example
+below shows how you would have __case-insensitive__ but unique usernames:
 
 [source,java]
 ----
@@ -427,18 +427,17 @@ public abstract class User implements JObject {
 
   // Fields
 
-    // Get this user's username
-    @JField(indexed = true, unique = true)
+    // Get this user's username - contains a mix of upper & lower case
     @NotNull
     public abstract String getUsername();
     public abstract void setUsername(String username);
 
-  // Derived fields
+  // Derived fields - these are not public
 
     // Get this user's lower case username - automatically kept in sync
-    @JField(indexed = true)
-    public abstract String getLowercaseUsername();
-    protected abstract void setLowercaseUsername(String username);   // not public
+    @JField(indexed = true, unique = true)
+    protected abstract String getLowercaseUsername();
+    protected abstract void setLowercaseUsername(String username);
 
     @OnChange("username")
     private void onUsernameChange(SimpleFieldChange<User, String> change) {
@@ -448,10 +447,19 @@ public abstract class User implements JObject {
 
   // "DAO" methods
 
-    // Find users by lowercase username
-    public static NavigableSet<User> getByLowercaseUsername(String lowername) {
-        return JTransaction.getCurrent().queryIndex(
+    // Find user by (case-insensitive) username
+    public static User getByUsername(String username) {
+        final String lowername = username.toLowerCase();
+        final NavigableSet<User> users = JTransaction.getCurrent().queryIndex(
           String.class, "lowercaseUsername", User.class).asMap().get(lowername);
+        return users != null ? users.first() : null;
+    }
+
+    // Get all users ordered by (case-insensitive) username
+    public static Stream<User> getAllSortedByUsername() {
+        return JTransaction.getCurrent().queryIndex(
+          String.class, "lowercaseUsername", User.class).asMap()
+          .values().stream().flatMap(NavigableSet::stream);
     }
 }
 ----
@@ -517,26 +525,13 @@ http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/KVStor
 * Support transaction; see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/KVDatabase.html[KVDatabase]
 for details.
 
-[[what-keyvalue-databases-are-supported]]
-What key/value databases are supported?
+[[what-keyvalue-databases-are-included]]
+What key/value databases are included?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Currently the following key/value stores are supported:
+See https://github.com/permazen/permazen/wiki/Key-Value-Stores[Key Value Stores] for a list.
 
-* Any http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/sql/package-summary.html[SQL database]
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/spanner/SpannerKVDatabase.html[Google Spanner]
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/fdb/FoundationKVDatabase.html[FoundationDB]
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/bdb/BerkeleyKVDatabase.html[Oracle's Berkeley DB Java Edition]
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/rocksdb/RocksDBKVDatabase.html[RocksDB] - uses the RocksDB JNI adapter
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/leveldb/LevelDBKVDatabase.html[LevelDB] - uses the LevelDB Java API
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/array/ArrayKVDatabase.html[Array] - optimized for reads and memory efficiency
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/raft/RaftKVDatabase.html[Raft Distributed Database] - fully consistent clustered database
-* http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/xodus/XodusKVDatabase.html[Xodus]
-* For testing, prototyping, and/or non durable usage:
-** http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/SimpleKVDatabase.html[In-memory database]
-** http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/XMLKVDatabase.html[XML flat file database]
-
-Several other popular NoSQL databases are not compatible because of one or more of the following:
+Several popular NoSQL databases are not compatible because of one or more of the following:
 
 * Keys are not sorted (only hashed)
 * Keys have limited length (e.g., at most 64 or 128 bits)
