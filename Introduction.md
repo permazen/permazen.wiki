@@ -946,7 +946,7 @@ private void applySchemaChanges(Map<String, Object> oldValues) {
     }
     // ...etc
 }
-``` 
+```
 
 Object versions are themselves indexed; you can access this index via `JTransaction.queryVersion()`. This makes it easy to implement a one time process that proactively visits every object that needs to be upgraded.
 
