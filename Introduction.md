@@ -852,7 +852,7 @@ private void gotDeleted() {
 }
 ```
 
-Note that `@OnCreate` is not the same event as object construction. For exmaple, a deleted object can be `recreate()`d, in which case `@OnCreate` will be invoked again but no Java construtor will be invoked because the representative Java object already exists.
+Note that `@OnCreate` is not the same event as object construction. For example, a deleted object can be `recreate()`d, in which case `@OnCreate` will be invoked again but no Java construtor will be invoked because the representative Java object already exists.
 
 ## Schema Management
 
