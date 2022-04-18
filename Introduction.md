@@ -892,16 +892,15 @@ So now imagine two different application servers talking to the same database, b
 
 Here is what happens when an object with version X is read by the application server using schema version Y:
 
-  1. The object is automatically upgraded (or downgraded) from schema version X to schema version Y
-    * Newly removed fields are removed (pending step #2)
-    * Newly added fields, and fields that have changed type, are initialized to their default values
-    * All other fields stay the same
-    * Any associated indexes are updated as necessary
-  1. Any configured <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'><code>@JField.upgradeConversion()</code></a> policies are applied to automatically convert values for simple fields that have changed type.
-  1. Any <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with these parameters:
-    * The old schema version
-    * The new schema version
-    * Either a `Map<String, Object>` containing all of the old field values indexed by name, or a `Map<Integer, Object>` containing all of the old field values indexed by storage ID (depending on the method's declared parameters)
+  1. The object is automatically upgraded (or downgraded) from schema version X to schema version Y:
+     - Newly removed fields are removed (pending step #2)
+     - Newly added fields are added and initialized to their default values
+     - Any associated indexes are updated as necessary
+  1. For simple fields that have changed type, the configured <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'><code>@JField.upgradeConversion()</code></a> policies are applied.
+  1. Any <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with some or all of these parameters:
+     - The old schema version
+     - The new schema version
+     - Either a `Map<String, Object>` containing all of the old field values indexed by name, or a `Map<Integer, Object>` containing all of the old field values indexed by storage ID (depending on the method's declared parameters)
 
 So the `@OnVersionChange` notification allows the object to handle the upgrade in a controlled manner. For example, suppose your application is at release 1.0 and uses schema version #1 which has this field containing a `Person`'s name in the form _Last, First_:
 
@@ -929,6 +928,25 @@ private void splitNameField(Map<String, Object> oldValues) {
 ```
 
 The `splitNameField()` method will be invoked when the `Person` object is upgraded, which happens just prior to the first field access. It ensures that the field is forward-migrated properly, and none of your other release 2.0 code will ever need to know anything about prior schema versions.
+
+In practice, it's usually simplest to completely ignore schema version numbers - by default, Permazen will auto-generate them for you by hashing the schema - and in your schema migration logic, just use the presence or absence of fields in `oldValues` to determine what migration work needs to be done:
+
+```java
+@OnVersionChange
+private void applySchemaChanges(Map<String, Object> oldValues) {
+    if (!oldValues.containsKey("balance"))      // at some point we added a new field "balance"
+        this.setBalance(DEFAULT_BALANCE);
+    if (oldValues.containsKey("fullName")) {    // we replaced "fullName" with "lastName" & "firstName"
+        final String fullName = (String)oldValues.get("fullName");
+        if (fullName != null) {
+            final int comma = fullName.indexOf(',');
+            this.setLastName(comma == -1 ? null : fullName.substring(0, comma));
+            this.setFirstName(fullName.substring(comma + 1).trim());
+        }
+    }
+    // ...etc
+}
+``` 
 
 Object versions are themselves indexed; you can access this index via `JTransaction.queryVersion()`. This makes it easy to implement a one time process that proactively visits every object that needs to be upgraded.
 
