@@ -314,9 +314,9 @@ When such an agent exists, it may also be possible for the notification to inclu
 
 #### Loading View Data
 
-If your key/value store supports `KVTransaction.mutableSnapshot()`, then the model is (re)created simply by taking a snapshot, a constant time operation. Be sure to `close()` the snapshot when you're done.
+If your key/value store supports `KVTransaction.readOnlySnapshot()`, then the model is (re)created simply by taking a snapshot, a constant time operation. Be sure to `close()` the snapshot when you're done.
 
-If the key/value store does not support `KVTransaction.mutableSnapshot()`, then perform a query and `copyOut()` the objects you need into an in-memory transaction; the copied objects then serve as the model.
+If the key/value store does not support `KVTransaction.readOnlySnapshot()`, then perform a query and `copyOut()` the objects you need into an in-memory transaction; the copied objects then serve as the model.
 
 #### Triggering View Refreshes
 

@@ -16,7 +16,7 @@ Here's a quick comparison between Permazen and JPA, the most common Java persist
 | Composite indexes | Supported | Supported     |
 | Collection types  | Sets, lists, maps | Sets, lists, maps |
 | Lockless counter type | Not supported | Supported (if key/value does) |
-| Snapshot Transactions | Partial/implicit | Supported     |
+| Detached Transactions | Partial/implicit | Supported     |
 | Offline data is queryable | Not supported | Supported     |
 | Efficient mutable snapshots | Not supported | Supported     |
 | Uniqueness constraint exclusions | No | Supported     |
@@ -90,13 +90,13 @@ A third downside to the JPA approach is that the post-transaction state availabl
 
 In the Permazen approach, POJO's don't retain state when their transaction closes, and trying to access them results in an exception. In fact, Permazen doesn't cache any data: Permazen POJO's represent a direct view of the data in the database as seen through the open transaction. If for some reason the caching already provided by the transaction itself is not sufficient, this can be easily (and more appropriately) handled in a separate key/value caching layer.
 
-Permazen does however provide explicit post-transaction data access support, using "snapshot" transactions. These are lightweight, in-memory transactions that start out completely empty. Any data that you need to access after the transaction closes you "copy out" of the real transaction into a snapshot transaction. Permazen provides methods to make this operation easy, for anything from a single object to an arbitrary graph of objects (with potentially circular references) that you define. This way, the data available in the snapshot transaction (and taking up memory) is always exactly what you specified that you needed, no more no less.
+Permazen does however provide explicit post-transaction data access support, using "detached" transactions. These are lightweight, in-memory transactions that start out completely empty. Any data that you need to access after the transaction closes you "copy out" of the real transaction into a detached transaction. Permazen provides methods to make this operation easy, for anything from a single object to an arbitrary graph of objects (with potentially circular references) that you define. This way, the data available in the detached transaction (and taking up memory) is always exactly what you specified that you needed, no more no less.
 
-Snapshot transactions have all of the functionality of normal transactions; you can query indexes, get notified of changes, etc. Querying for data in a snapshot transaction works exactly the same way as querying for data in a "real" transaction. The only thing you can't do with a snapshot transaction is `commit()` it. Like regular transactions, snapshot transations generate their own distinct POJO's.
+Detached transactions have all of the functionality of normal transactions; you can query indexes, get notified of changes, etc. Querying for data in a detached transaction works exactly the same way as querying for data in a "real" transaction. The only thing you can't do with a detached transaction is `commit()` it. Like regular transactions, detached transations generate their own distinct POJO's.
 
-If necessary you can create multiple snapshot transactions, and they will persist for as long as you hold a reference to them. The support for copying objects between a "real" transaction and snapshot transaction works in general between any two transactions, whether real or snapshot.
+If necessary you can create multiple detached transactions, and they will persist for as long as you hold a reference to them. The support for copying objects between a "real" transaction and detached transaction works in general between any two transactions, whether real or detached.
 
-Finally, you can create snapshot transactions on top of raw key/value stores, effectively creating an ad hoc in-memory database. This allows for clean serialization solutions. For example, one machine could populate a snapshot transaction with a graph of objects and send the serialized key/value store to a remote machine which then creates its own snapshot transaction of the same data, from which is can perform efficient index queries, etc.
+Finally, you can create detached transactions on top of raw key/value stores, effectively creating an ad hoc in-memory database. This allows for clean serialization solutions. For example, one machine could populate a detached transaction with a graph of objects and send the serialized key/value store to a remote machine which then creates its own detached transaction of the same data, from which is can perform efficient index queries, etc.
 
 ## Problem #3: Relationships and Collections
 

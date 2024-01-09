@@ -8,7 +8,7 @@ To set this up, you need to:
   1. Define the Java model that will represent the data to be sent back & forth
   1. Define a Permazen database from those Java classes 
 
-When you're ready to send data, create a "snapshot" (i.e., in-memory) transaction from the Permazen database, populate the transaction with the data to send, serialize the underlying key/value pairs (this is trivial), and send it across.
+When you're ready to send data, create a detached (i.e., in-memory) transaction from the Permazen database, populate the transaction with the data to send, serialize the underlying key/value pairs (this is trivial), and send it across.
 
 If you're building a Spring application, the [JObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/JObjectHttpMessageConverter.html) handles all the details for you. If not using Spring, you can refer to that class for the mechanics.
 
@@ -53,7 +53,7 @@ public class MyClient {
     public MyResponse sendRequest() throws RestClientException {
 
         // Create an in-memory transaction
-        final JTransaction jtx = this.restPermazen.createSnapshotTransaction();
+        final JTransaction jtx = this.restPermazen.createDetachedTransaction();
 
         // Populate it with request object(s)
         final MyRequest request = jtx.create(MyRequest.class);
@@ -111,7 +111,7 @@ public class RestController {
       HttpServletResponse httpResponse, @RequestBody MyRequest request) throws IOException {
 
         // Create an in-memory transaction
-        final JTransaction jtx = this.restPermazen.createSnapshotTransaction();
+        final JTransaction jtx = this.restPermazen.createDetachedTransaction();
 
         // Populate it with response object(s)
         final MyResponse response = jtx.create(MyResponse.class);

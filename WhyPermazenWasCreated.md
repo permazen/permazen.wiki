@@ -87,7 +87,7 @@ Some goals and features of Permazen's Java-centric persistence model:
     * `@OnCreate`
     * `@OnDelete`
   * Support copying object state into and out of transactions
-    * "Snapshot" transactions retain a portion of transaction state indefinitely in-memory
+    * "Detached" transactions retain a portion of transaction state indefinitely in-memory
     * Let the user decide what is retained and what is not
     * Allow normal index queries on in-memory transaction data
   * Support a Java-centric command line interface (CLI)

@@ -675,31 +675,31 @@ When traversing reference paths, Permazen eliminates duplicates (caused by multi
 
 Reference paths are the basis of the `@OnChange` annotation, described below.
 
-### Snapshot Transactions
+### Detached Transactions
 
 Permazen transactions can be thought of as containers for the state of objects. As with any other transactional database, when the transaction closes that state is no longer available.
 
 In the case of JPA, some state may be available after a transaction (detached objects), but exactly which state is often difficult to control or determine.
 
-To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", Permazen provides <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/SnapshotJTransaction.html'>snapshot transactions</a>. Snapshot transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
+To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", Permazen provides <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/DetachedJTransaction.html'>detached transactions</a>. Detached transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
 
-Snapshot transactions are initially empty; you can copy objects between any two transactions (of either kind) using the `JObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a list of reference paths, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
+Detached transactions are initially empty; you can copy objects between any two transactions (of either kind) using the `JObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a cascade name, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
 
-Unlike in JPA, where detached objects are just plain objects, a snapshot transaction is a fully functional transaction and supports all Permazen features such as index queries, reference inversion, validation, change notification, etc. As a result, your code works the same either way.
+Unlike in JPA, where detached objects are just plain objects, a detached transaction is a fully functional transaction and supports all Permazen features such as index queries, reference inversion, validation, change notification, etc. As a result, your code works the same either way.
 
-Snapshot transactions make a perfect foundation for user interface presentation models. You can create multiple independent snapshot transactions if needed and keep them around as long as you like. The only thing you can't do with a snapshot transaction is `commit()` it.
+Detached transactions make a perfect foundation for user interface presentation models. You can create multiple independent detached transactions if needed and keep them around as long as you like. The only thing you can't do with a detached transaction is `commit()` it.
 
-#### Copying Data to/from Snapshot Transactions
+#### Copying Data to/from Transactions
 
 As mentioned above, the `JObject.copyIn()` and `JObject.copyOut()` methods can be used to copy individual objects between transactions. However, you often need to copy multiple objects related to each other by references.
 
-The easy way to do that is using defined **copy cascades**. In short, you can configure any reference to be part of one or more defined copy cascades. The methods `JObject.cascadeCopyIn()` and `JObject.cascadeCopyOut()` can then be used to copy not only the target object, but all objects reachable through the specified cascade. Cascades can flow through reference fields in either the forward or reverse direction, and reference cycles are handled properly.
+The easy way to do that is using **reference cascades**. In short, you can configure any reference to be part of one or more defined cascades. The methods `JObject.copyIn()` and `JObject.copyOut()` can then be used to copy not only the target object, but all objects reachable through the specified cascade. Cascades can flow through reference fields in either the forward or reverse direction, and reference cycles are handled properly.
 
-Copy cascades are described in detail in the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'>`@JField`</a> Javadoc.
+cascades are described in detail in the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'>`@JField`</a> Javadoc.
 
-#### Serializing Data using Snapshot Transactions
+#### Serializing Data using Detached Transactions
 
-Snapshot transactions are also easy to serialize, send to a remote host, and deserialize - they are just a bunch of key/value pairs. When decoded, the recipient gets an object-level view of the data, can query indexes normally, etc. And if the sender and recipient are running different versions of the application, the normal Permazen schema update semantics automatically handle any required schema migrations. Use `Permazen.createSnapshotTransaction()` to create a snapshot transaction around decoded key/value data.
+Detached transactions are also easy to serialize, send to a remote host, and deserialize - they are just a bunch of key/value pairs. When decoded, the recipient gets an object-level view of the data, can query indexes normally, etc. And if the sender and recipient are running different versions of the application, the normal Permazen schema update semantics automatically handle any required schema migrations. Use `Permazen.createDetachedTransaction()` to create a detached transaction around decoded key/value data.
 
 The <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/util/KeyListEncoder.html'>`KeyListEncoder`</a> class has `readPairs()` and `writePairs()` methods for (de)serializing a key/value store. Also see the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/package-summary.html'>`io.permazen.spring`</a> package for various Spring `MessageConverter` implementations.
 
