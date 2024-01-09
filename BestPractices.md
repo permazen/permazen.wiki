@@ -347,7 +347,7 @@ In particular, use it when implementing a paging table view with *Previous* and 
 
 Permazen verifies schema compatibility at the start of each transaction, and the schema is derived automatically from your Java classes, so it's important to know when changes to your Java classes are going to result in a new, incompatible schema. While this safety guarantee is good, it's nice to know about any problems at build time rather than at run time.
 
-If you build using Maven, you can use the [Permazen Maven Plugin](http://permazen.github.io/permazen/site/permazen-maven-plugin/plugin-info.html) to check. For `ant` users, the Permazen [ant task](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/ant/SchemaGeneratorTask.html) works similarly.
+If you build using Maven, you can use the [Permazen Maven Plugin](http://permazen.github.io/permazen/site/permazen-maven-plugin/plugin-info.html) to check. For `ant` users, the Permazen [ant task](http://permazen.github.io/permazen/site/apidocs/io/permazen/ant/SchemaGeneratorTask.html) works similarly.
 
 #### Schema Garbage Collection
 

@@ -2,7 +2,7 @@ Permazen can be thought of as Java object serialization solution. This makes it 
 
 But you're not just sending serialized data, you're sending a _database transaction_. So you benefit from all of the features of a transaction: index queries, schema migration, validation, etc.
 
-The schema-aware nature of Permazen means the server and client versions can be loosely bound, and objects sent between them will be automatically migrated from the sending system's schema version to the receiving system's schema version (see [@OnVersionChange](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnVersionChange.html)).
+The schema-aware nature of Permazen means the server and client versions can be loosely bound, and objects sent between them will be automatically migrated from the sending system's schema version to the receiving system's schema version (see [@OnVersionChange](http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/OnVersionChange.html)).
 
 To set this up, you need to:
   1. Define the Java model that will represent the data to be sent back & forth
@@ -10,7 +10,7 @@ To set this up, you need to:
 
 When you're ready to send data, create a "snapshot" (i.e., in-memory) transaction from the Permazen database, populate the transaction with the data to send, serialize the underlying key/value pairs (this is trivial), and send it across.
 
-If you're building a Spring application, the [JObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/JObjectHttpMessageConverter.html) handles all the details for you. If not using Spring, you can refer to that class for the mechanics.
+If you're building a Spring application, the [JObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/JObjectHttpMessageConverter.html) handles all the details for you. If not using Spring, you can refer to that class for the mechanics.
 
 Here's how you would set this up with Spring:
 
@@ -65,7 +65,7 @@ public class MyClient {
 }
 ```
 
-On the server side, you would configure a [JObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/JObjectHttpMessageConverter.html) to deserialize incoming requests.
+On the server side, you would configure a [JObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/JObjectHttpMessageConverter.html) to deserialize incoming requests.
 
 Note in the example below, we are enabling validation. This means by the time your Java code processes the request, you can safely assume every object in the entire transaction has already been validated.
 

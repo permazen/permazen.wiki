@@ -21,9 +21,9 @@ Actually, Permazen is broken into three layers, each dependent on the one below 
   * **Core API Layer:** Implements the actual encoding of data, indexing, and schema definition/verification
   * **Key/Value Layer:** A very simple API exposing a transactional, sorted binary key/value datastore
 
-Because of the simplicity of the key/value layer API, Permazen can be easily ported to any transactional, sorted key/value store. Permazen includes key/value adapters for several popular databases, such as [Google Spanner](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/spanner/SpannerKVDatabase.html), [RocksDB](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/rocksdb/RocksDBKVDatabase.html), [LevelDB](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/sql/package-summary.html).
+Because of the simplicity of the key/value layer API, Permazen can be easily ported to any transactional, sorted key/value store. Permazen includes key/value adapters for several popular databases, such as [Google Spanner](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/spanner/SpannerKVDatabase.html), [RocksDB](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/rocksdb/RocksDBKVDatabase.html), [LevelDB](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/leveldb/LevelDBKVDatabase.html), [Oracle's Berkeley DB](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/bdb/BerkeleyKVDatabase.html), and any [SQL database](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/sql/package-summary.html).
 
-Permazen also includes [RaftKVDatabase](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/raft/RaftKVDatabase.html), an ACID-compliant distributed key/value database based on the Raft consensus algorithm, as well as [in-memory](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/SimpleKVDatabase.html), [read optimized](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/array/ArrayKVDatabase.html) and [XML flat file](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
+Permazen also includes [RaftKVDatabase](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/raft/RaftKVDatabase.html), an ACID-compliant distributed key/value database based on the Raft consensus algorithm, as well as [in-memory](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/simple/SimpleKVDatabase.html), [read optimized](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/array/ArrayKVDatabase.html) and [XML flat file](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/simple/XMLKVDatabase.html) key/value stores for testing and prototyping.
 
 ### "Normal" Java vs. "Persistence" Java
 
@@ -34,7 +34,7 @@ For example, Permazen does not have or need a "query language". All data access 
 Your "database schema" is defined by your Java classes and their fields. These implicitly define your one-to-one, many-to-one, and many-to-many relationships. Permazen provides tightly controlled and well-defined schema versioning support so that you can safely refactor your code freely.
 
 Permazen also avoids design choices that would limit _scalability_. Some Permazen design choices that support scalability are:
-  * Permazen runs on top of any database that can [look like](http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/KVDatabase.html) a transactional key/value store
+  * Permazen runs on top of any database that can [look like](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/KVDatabase.html) a transactional key/value store
   * Permazen avoids the use of "bottleneck" keys (e.g., auto-increment counters) that can cause high contention between transactions
   * Permazen provides support not only for indexing fields, but also tools to support building your own custom indexes, so that virtually anything you frequently query can be indexed
   * Permazen supports incremental schema migration for rolling, no-downtime software updates that involve running different versions of your code (with different schemas) on different nodes at the same time
@@ -44,7 +44,7 @@ Most importantly, Permazen does all of this while remaining **completely type sa
 
 ## Quick Example
 
-Permazen itself is configured using just <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/package-summary.html'>a few Java annotations</a>. For example:
+Permazen itself is configured using just <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/package-summary.html'>a few Java annotations</a>. For example:
 ```java
 @PermazenType
 public interface Person extends JObject {
@@ -67,9 +67,9 @@ Of note:
   * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
 * The model class can be a normal POJO, or an `abstract` class or an `interface`
   * Permazen will generate a concrete subclass that overrides/implements the declared bean property methods at runtime
-* `Person` is also declared to implement the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JObject.html'><code>JObject</code></a> interface
+* `Person` is also declared to implement the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JObject.html'><code>JObject</code></a> interface
   * This makes life easier, but there is no requirement that the model class extend or implement anything
-  * Permazen ensures generated subclasses always implement <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JObject.html'><code>JObject</code></a>
+  * Permazen ensures generated subclasses always implement <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JObject.html'><code>JObject</code></a>
 
 ## More Examples
 
@@ -223,7 +223,7 @@ Simple fields with **array type** up to 255 dimensions are also supported. Array
 
 Simple fields also include **reference** fields, which are fields that refer to other database model objects.
 
-You can also define your own simple type by providing a class annotated with <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/FieldType.html'><code>FieldType</code></a> interface.
+You can also define your own simple type by providing a class annotated with <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/core/FieldType.html'><code>FieldType</code></a> interface.
 
 #### Complex Fields
 
@@ -251,13 +251,13 @@ public abstract class Person implements JObject {
 
 #### Counter Fields
 
-<a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/CounterField.html'><code>Counter</code></a> fields are a special type optimized for lock-free addition/subtraction, allowing a high degree of concurrency. Counter fields contain a 64-bit counter value.
+<a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/core/CounterField.html'><code>Counter</code></a> fields are a special type optimized for lock-free addition/subtraction, allowing a high degree of concurrency. Counter fields contain a 64-bit counter value.
 
 ## Accessing Database Objects
 
 Once you have defined your classes, programming with Permazen is all normal Java programming. There is no "query language".
 
-A <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JTransaction.html'><code>JTransaction</code></a> represents a Permazen transaction. In typical usage, a `JTransaction` is associated with the current thread and made available via the static method `JTransaction.getCurrent()`. For example, when using <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a> and Permazen's <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/PermazenTransactionManager.html'><code>PermazenTransactionManager</code></a> implementation.
+A <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html'><code>JTransaction</code></a> represents a Permazen transaction. In typical usage, a `JTransaction` is associated with the current thread and made available via the static method `JTransaction.getCurrent()`. For example, when using <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a> and Permazen's <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/PermazenTransactionManager.html'><code>PermazenTransactionManager</code></a> implementation.
 
 You can also manage transactions yourself, creating them via `Permazen.createTransaction()`, associating them with the current thread via `JTransaction.setCurrent()`, and always closing them via `JTransaction.commit()` or `JTransaction.rollback()`.
 
@@ -287,7 +287,7 @@ The parameter to `JTransaction.getAll()` can be any Java type, including interfa
     }
 ```
 
-All objects have an internal 64-bit object ID which is represented by the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if, for example, you want to get the representative object from a new or different transaction:
+All objects have an internal 64-bit object ID which is represented by the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/core/ObjId.html'><code>ObjId</code></a> class. Typically you would not access objects by object ID but you can if, for example, you want to get the representative object from a new or different transaction:
 
 ```java
     public static Person find(ObjId id) {
@@ -328,7 +328,7 @@ For composite indexes, `JTransaction.queryCompositeIndex()` performs the lookup.
 
 ### Object Lifecycle
 
-To create a `Person`, invoke `create()` on a <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
+To create a `Person`, invoke `create()` on a <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
 
 ```java
     // Create a Person
@@ -343,7 +343,7 @@ To delete a `Person`:
 person.delete();
 ```
 
-The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JObject.html'><code>JObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `JObject`, but life is a easier if they are.
+The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JObject.html'><code>JObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `JObject`, but life is a easier if they are.
 
 ### Delete Action and Delete Cascade
 
@@ -355,7 +355,7 @@ However, all persistence layers that support references between "objects" must d
 
 First we consider the situation where an object is deleted, but that object still has one or more other objects referencing it. In SQL we have `ON DELETE ...` for this situation.
 
-In Permazen, every reference field is configured with a <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when the referred-to object is deleted. There are four choices:
+In Permazen, every reference field is configured with a <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when the referred-to object is deleted. There are four choices:
 
   * `EXCEPTION` - Disallow deletion of such an object; instead, throw `ReferencedObjectException`. This is the default value.
   * `UNREFERENCE` - Set the reference to null (in the case of simple reference fields) or remove the corresponding collection element (in the case of sets, lists, and maps).
@@ -374,7 +374,7 @@ The second requirement is inherent in the nature of persistence programming, bec
 
 Permazen also allows object deletion to cascade to other objects referenced by the deleted object. If so configured, these other objects will also be deleted, and the cascade will proceed recursively if needed (cycles in the graph of references are handled correctly).
 
-See <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'><code>@JField</code></a> for details on configuring the delete behavior for reference fields.
+See <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'><code>@JField</code></a> for details on configuring the delete behavior for reference fields.
 
 ### Indexes
 
@@ -412,7 +412,7 @@ Now it's obvious by inspection that this query will run efficiently.
 
 A database index on a field is just a sorted, seekable mapping from field value to the set of all objects having that value in the field.
 
-Permazen simple indexes implement the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/index/Index.html'><code>Index</code></a> interface, which allows viewing the index as either a map from value to the set of objects with that value in the field:
+Permazen simple indexes implement the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/index/Index.html'><code>Index</code></a> interface, which allows viewing the index as either a map from value to the set of objects with that value in the field:
 
 ```java
     public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
@@ -450,7 +450,7 @@ Or, suppose your schema has evolved over time and the old superclass `Mammal` wh
     }
 ```
 
-Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` introspection methods.
+Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` introspection methods.
 
 <b>In all cases, Permazen guarantees type safety</b>, even in the face of arbitrary refactoring of your code over time.
 
@@ -519,7 +519,7 @@ public abstract class Student implements JObject {
 }
 ```
 
-In Permazen, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'><code>@JField</code></a> annotations are actually unnecessary except for `testScores.value`.
+In Permazen, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'><code>@JField</code></a> annotations are actually unnecessary except for `testScores.value`.
 
 Indexes are a perfect way to provide Java access to both sides of a one-to-many, many-to-one, or many-to-many relationship without there having to actually be any redundant information: you just query the index for the "inverse" side of the relationship:
 
@@ -569,7 +569,7 @@ public abstract class Person implements JObject {
 }
 ```
 
-A composite index on two fields is returned as an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/index/Index2.html'><code>Index2</code></a>, a composite index on three fields is returned as an <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/index/Index2.html'><code>Index3</code></a>, etc.
+A composite index on two fields is returned as an <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/index/Index2.html'><code>Index2</code></a>, a composite index on three fields is returned as an <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/index/Index2.html'><code>Index3</code></a>, etc.
 
 Any higher-order index can be viewed as a lower-ordered index on any prefix of its indexed fields, e.g.:
 
@@ -645,7 +645,7 @@ Then we just do the "join" via set intersection:
     }
 ```
 
-Reasoning about sets and operations like intersection, union, and difference is straightforward. The <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/util/NavigableSets.html'><code>NavigableSets</code></a> utility class provides efficient methods for set intersection, union, and difference. The sets must have comparable elements and a consistent sort order for those elements (this property is what allows the intersection operation to be efficient). Permazen provides this consistent ordering for you in all of its returned sets.
+Reasoning about sets and operations like intersection, union, and difference is straightforward. The <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/util/NavigableSets.html'><code>NavigableSets</code></a> utility class provides efficient methods for set intersection, union, and difference. The sets must have comparable elements and a consistent sort order for those elements (this property is what allows the intersection operation to be efficient). Permazen provides this consistent ordering for you in all of its returned sets.
 
 ### Reference Paths
 
@@ -659,7 +659,7 @@ In Permazen reference fields, including sub-fields of a collection field, are al
     }
 ```
 
-Permazen defines a **reference path** as a sequence of steps through reference fields from some set of starting objects to a set of target objects; see <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/ReferencePath.html'><code>ReferencePath</code></a>. Permazen also provides <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JTransaction.html'><code>JTransaction.followReferencePath()</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/JTransaction.html'><code>JTransaction.invertReferencePath()</code></a> convenience methods:
+Permazen defines a **reference path** as a sequence of steps through reference fields from some set of starting objects to a set of target objects; see <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/ReferencePath.html'><code>ReferencePath</code></a>. Permazen also provides <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html'><code>JTransaction.followReferencePath()</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html'><code>JTransaction.invertReferencePath()</code></a> convenience methods:
 
 ```java
     // Who considers any of my friends a friend-of-a-friend?
@@ -681,7 +681,7 @@ Permazen transactions can be thought of as containers for the state of objects. 
 
 In the case of JPA, some state may be available after a transaction (detached objects), but exactly which state is often difficult to control or determine.
 
-To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", Permazen provides <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/SnapshotJTransaction.html'>snapshot transactions</a>. Snapshot transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
+To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", Permazen provides <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/SnapshotJTransaction.html'>snapshot transactions</a>. Snapshot transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
 
 Snapshot transactions are initially empty; you can copy objects between any two transactions (of either kind) using the `JObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a list of reference paths, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
 
@@ -695,13 +695,13 @@ As mentioned above, the `JObject.copyIn()` and `JObject.copyOut()` methods can b
 
 The easy way to do that is using defined **copy cascades**. In short, you can configure any reference to be part of one or more defined copy cascades. The methods `JObject.cascadeCopyIn()` and `JObject.cascadeCopyOut()` can then be used to copy not only the target object, but all objects reachable through the specified cascade. Cascades can flow through reference fields in either the forward or reverse direction, and reference cycles are handled properly.
 
-Copy cascades are described in detail in the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'>`@JField`</a> Javadoc.
+Copy cascades are described in detail in the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'>`@JField`</a> Javadoc.
 
 #### Serializing Data using Snapshot Transactions
 
 Snapshot transactions are also easy to serialize, send to a remote host, and deserialize - they are just a bunch of key/value pairs. When decoded, the recipient gets an object-level view of the data, can query indexes normally, etc. And if the sender and recipient are running different versions of the application, the normal Permazen schema update semantics automatically handle any required schema migrations. Use `Permazen.createSnapshotTransaction()` to create a snapshot transaction around decoded key/value data.
 
-The <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/util/KeyListEncoder.html'>`KeyListEncoder`</a> class has `readPairs()` and `writePairs()` methods for (de)serializing a key/value store. Also see the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/package-summary.html'>`io.permazen.spring`</a> package for various Spring `MessageConverter` implementations.
+The <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/util/KeyListEncoder.html'>`KeyListEncoder`</a> class has `readPairs()` and `writePairs()` methods for (de)serializing a key/value store. Also see the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/package-summary.html'>`io.permazen.spring`</a> package for various Spring `MessageConverter` implementations.
 
 ### Storage IDs
 
@@ -757,7 +757,7 @@ In our present example, you would have to track down any code that either (a) al
 
 ### `@OnChange`
 
-With Permazen, you can index virtually anything, based on any reachable information, using the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnChange.html'><code>@OnChange</code></a> annotation. The `@OnChange` annotation allows you to monitor arbitrarily distant changes by specifying the reference path to the change you want to monitor.
+With Permazen, you can index virtually anything, based on any reachable information, using the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/OnChange.html'><code>@OnChange</code></a> annotation. The `@OnChange` annotation allows you to monitor arbitrarily distant changes by specifying the reference path to the change you want to monitor.
 
 To maintain an index in Permazen:
   1. Detect relevant changes via `@OnChange`-annotated methods
@@ -838,7 +838,7 @@ To support such usage, Permazen provides the `Counter` field type, which holds a
 
 ### Lifecycle Notifications
 
-Permazen provides notifications whenever a database object is created or deleted via the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnCreate.html'><code>@OnCreate</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnDelete.html'><code>@OnDelete</code></a> annotations:
+Permazen provides notifications whenever a database object is created or deleted via the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/OnCreate.html'><code>@OnCreate</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/OnDelete.html'><code>@OnDelete</code></a> annotations:
 
 ```java
 @OnCreate
@@ -872,7 +872,7 @@ Permazen databases have an explicit notion of a **schema** as well as schema **v
 
 A schema is defined as a set of object types, the fields in those object types, and any associated composite indexes. Each object type, field, and composite index is identified by its unique storage ID. Therefore, changes only to the names of things do not require a schema change.
 
-Internally, schemas are represented by <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
+Internally, schemas are represented by <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
 
 Permazen allows arbitrary changes between schema versions, with one exception: a field cannot change types between two schema versions and also be indexed in both of those schema versions.
 
@@ -896,8 +896,8 @@ Here is what happens when an object with version X is read by the application se
      - Newly removed fields are removed (pending step #2)
      - Newly added fields are added and initialized to their default values
      - Any associated indexes are updated as necessary
-  1. For simple fields that have changed type, the configured <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html'><code>@JField.upgradeConversion()</code></a> policies are applied.
-  1. Any <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with some or all of these parameters:
+  1. For simple fields that have changed type, the configured <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'><code>@JField.upgradeConversion()</code></a> policies are applied.
+  1. Any <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with some or all of these parameters:
      - The old schema version
      - The new schema version
      - Either a `Map<String, Object>` containing all of the old field values indexed by name, or a `Map<Integer, Object>` containing all of the old field values indexed by storage ID (depending on the method's declared parameters)
@@ -1067,7 +1067,7 @@ public abstract void setPriority(float priority);
 
 Permazen includes support for use with the <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a>, including a <a href='http://docs.spring.io/spring/docs/current/javadoc-api/?org/springframework/transaction/PlatformTransactionManager.html'><code>PlatformTransactionManager</code></a> that integrates with Spring's <a href='http://docs.spring.io/spring/docs/current/javadoc-api/?org/springframework/transaction/annotation/Transactional.html'><code>@Transactional</code></a> annotation.
 
-See the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/package-summary.html'>API Javadocs</a> for more info.
+See the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/package-summary.html'>API Javadocs</a> for more info.
 
 ## Command Line Interface
 
@@ -1087,7 +1087,7 @@ The Permazen CLI has these features:
  * Extended expression syntax with built-in functions such as `concat()`, etc.
  * Include your own custom functions, defined by annotated classes on the classpath
 
-Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/demo/package-summary.html'>here</a>). Lines are wrapped for clarity.
+Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/demo/package-summary.html'>here</a>). Lines are wrapped for clarity.
 
 First, we count how many planets there are and then show them sorted by mass:
 ```
@@ -1114,7 +1114,7 @@ Name: Saturn     Mass: 568000005560064000000000000
 Name: Jupiter    Mass: 1897999959991329600000000000
 ```
 
-You can see the use of the built-in top-level functions `all()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
+You can see the use of the built-in top-level functions `all()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
 
 Now let's set a few variables for some planets we are interested in:
 
@@ -1185,7 +1185,7 @@ The GUI is entirely auto-generated from your Java model classes.
 
 Permazen is implemented in two distinct layers: the upper "Permazen" layer, which is the layer you normally work with, and the "core API" layer, which is independent of the Java language. Think of the Permazen layer as the "object" layer and the core API layer as the "data" layer. This separation is critical for maintaining rigorous data integrity in the database itself, while also allowing complete flexibility at the Java level.
 
-This section gives an overview of the core API layer. Normally the core API can be ignored; instead, you should only ever need to think in Java. However, an understanding of the core API layer can elucidate how Permazen works. See the <a href='http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/package-summary.html'>core API Javadoc</a> for implementation details.
+This section gives an overview of the core API layer. Normally the core API can be ignored; instead, you should only ever need to think in Java. However, an understanding of the core API layer can elucidate how Permazen works. See the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/core/package-summary.html'>core API Javadoc</a> for implementation details.
 
 The core API layer has its own notion of schema, objects, data types, references, etc., which mostly models Java but has a few important differences. In particular, core API "objects" are really just "structures", and references and `enum` types are handled differently.
 
