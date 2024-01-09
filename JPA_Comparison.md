@@ -236,22 +236,35 @@ JPA's solution to this problem is an appropriate one, which is to rely on the un
 
 In any case, for Permazen relying on database vendor tools is especially unattractive because unlike with JPA, the underlying database technology (i.e., key/value store) is untyped. So using the database vendor tools would mean you are trying to make sense of unintelligible binary blobs.
 
-Instead, Permazen provides its own command line interface (CLI) utility. Permazen's CLI provides the usual maintenance capabilities, such as schema management, XML file import/export, etc. The CLI is not only written in Java, but it uses Java as its input and expression language. For example, the aforementioned `hashCode()` query would look something like this on the command line:
+Instead, Permazen provides its own command line interface (CLI) utility. Permazen's CLI provides the usual maintenance capabilities, such as schema management, XML file import/export, etc., and also includes a `jshell` subcommand that fires up the JDK's JShell. The JShell "snippets" are executed locally and withing a Permazen transaction context:
 
 ```
-Permazen> eval filter(all(Person), $x, $x.name.hashCode() == 1234)
+$ java -jar permazen-cli.jar --memory
+
+Welcome to Permazen.
+
+Permazen> info
+  CLI Mode: PERMAZEN
+  Database: Memory database
+  Access Mode: Read/Write
+  Verbose Mode: false
+  Schema ID: Schema_109aa9de51c4e83805d25d49d12f7b41
+  Schema Model: Empty
+  New Schema Allowed: No
+  Validation Mode: AUTOMATIC
+Permazen> jshell
+
+Welcome to Permazen JShell. Your Permazen CLI session is available via "session".
+
+|  Welcome to JShell -- Version 17.0.9
+|  For an introduction type: /help intro
+
+jshell> io.permazen.JTransaction.getCurrent();
+$1 ==> io.permazen.JTransaction@58cb053d
+
+jshell> /exit
+|  Goodbye
+Permazen> quit
 ```
 
-It can evaluate arbitrary Java expressions, including those that invoke your own custom POJO Java methods.
-
-In addition, you can also extend the functionality of the command line tool with your own Java-defined commands and functions, even further aligning the CLI utility with your Java application. Conversely, all of the CLI functionality can be included in your own application if desired.
-
-Permazen also makes it easy to embed the CLI into your own application. For example, you can make it accessible via `telnet`.
-
-## Problem #9: GUI Tools
-
-In addition to command line tools, for most databases there is some graphical user interface (GUI) tool as well. These tools are more or less the GUI equivalent of the corresponding CLI tools. Therefore, they have the same advantages and disadvantages. In particular, like the CLI tools, they are also detached from the world of Java.
-
-Permazen provides a Vaadin GUI tool for visually interacting with a Permazen database. The GUI tool includes the same Java expression parser and pre-defined functions as the CLI tool. Like the CLI tool, you can incorporate it into your own application.
-
-The GUI tool presents even better opportunities to take advantage of Java integration than the CLI tool. For example, your database access methods can be annotated with [`@FieldBuilder`](http://archiecobbs.github.io/dellroad-stuff/site/apidocs/index.html?org/dellroad/stuff/vaadin8/FieldBuilder.html) annotations that allow you to define your own Vaadin widget for editing object properties.
+You can extend the functionality of the command line tool with your own Java-defined commands and functions, even further aligning the CLI utility with your Java application. Conversely, all of the CLI functionality can be included in your own application if desired. See [`permazen-cliapp`](http://permazen.github.io/permazen/site/apidocs/io/permazen/cli/app/package-summary.html) for example code.
