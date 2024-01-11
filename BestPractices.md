@@ -85,7 +85,7 @@ public User findUser(Predicate<? super User> predicate) {
 
 It's often the case that a database object has some related objects that should go with it when doing such a copy. For example, you probably want to display each `User`'s account name in some table of users in the GUI, etc.. So each `User` has its `Account` as a "related object", and you always want an object's "related objects" to also be copied out with it.
 
-Permazen supports the notion of _copy cascades_, which are useful for copying an entire graph of related objects at once, using the methods `JObject.cascadeCopyIn()` and `JObject.cascadeCopyOut()`. These methods take a cascade name parameter, which determines which reference fields to traverse during the copy.
+Permazen supports the notion of _reference cascades_, which are useful for accessing an entire graph of related objects at once, for example, using the methods `JObject.copyIn()` and `JObject.copyOut()`. These methods take a cascade name parameter which determines which reference fields to traverse during the copy.
 
 Copy cascades are similar to JPA's cascades for persist, merge, etc. but are more flexible in several ways.
 
@@ -135,23 +135,15 @@ public interface Node extends JObject {
     }
 
     default Node copySubtreeTo(JTransaction dest) {
-        return (Node)this.cascadeCopyTo(dest, "descendants", false);
+        return (Node)this.copyTo(dest, -1, new CopyState(), "descendants");
     }
 
     default Node copyWithAnscestorsTo(JTransaction dest) {
-        return (Node)this.cascadeCopyTo(dest, "ancestors", false);
+        return (Node)this.copyTo(dest, -1, new CopyState(), "ancestors");
     }
 
     default Node copyEntireTreeTo(JTransaction dest) {
-        return (Node)this.cascadeCopyTo(dest, "tree", false);
-    }
-
-    default Node cloneEntireTreeTo(JTransaction dest) {
-        return (Node)this.cascadeCopyTo(dest, "tree", true);
-    }
-
-    default Node cloneEntireTree() {
-        return (Node)this.cascadeCopyTo(this.getTransaction(), "tree", true);
+        return (Node)this.copyTo(dest, -1, new CopyState(), "tree");
     }
 }
 ```

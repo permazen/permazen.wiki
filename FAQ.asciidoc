@@ -206,7 +206,7 @@ However, you have the option of telling Permazen to automatically map
 the old `Enum` value to the new `Enum` type if its identifier still exists.
 
 This is part of a more general mechanism for automatic conversion of
-field values when a field's type changes during a schema upgrade; see
+field values when a field's type changes during a schema migration; see
 http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/JField.html[@JField.upgradeConversion()]
 for details. In short, your options are: reset the field or try to
 automatically convert it.
@@ -673,7 +673,7 @@ upgrade process is recommended:
 
 * Upgrade nodes to understand both the old and new schema versions, but disable newer functionality until all nodes are upgraded
 * Once all nodes are upgraded, start using using the new schema and associated new functionality
-* (Optional) Force upgrade all remaining database objects, e.g., use CLI command: `eval all().forEach(JObject::upgrade)`
+* (Optional) Force upgrade all remaining database objects, e.g., use CLI command: `eval all().forEach(JObject::migrateSchema)`
 * (Optional) Garbage collect the old schema version from your database meta-data, e.g., use CLI command: `delete-schema-version 3`
 * (Optional) Remove support for the old schema version in your code
 
@@ -781,10 +781,10 @@ read or write a field in the object.
 Is there a way to forcibly upgrade objects to the current schema version?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Yes, `JObject.upgrade()` upgrades an object to the current schema version.
+Yes, `JObject.migrateSchema()` upgrades an object to the current schema.
 
 From the CLI, you can upgrade every object by invoking
-`eval all().forEach(JObject::upgrade)`.
+`eval all().forEach(JObject::migrateSchema)`.
 
 [[how-exactly-does-permazen-prevent-me-from-reading-or-writing-a-field-incompatibly]]
 How exactly does Permazen prevent me from reading or writing a field incompatibly?
@@ -801,7 +801,7 @@ schema version from the database.
 
 This operation will fail if any objects with that version still exist -
 you must upgrade (or delete) them first, e.g., using the CLI command
-`eval all().forEach(JObject::upgrade)`.
+`eval all().forEach(JObject::migrateSchema)`.
 
 For simplicity, it is recommended to always upgrade objects after a
 schema change, so your `@OnVersionChange` methods only have to deal with
