@@ -8,12 +8,12 @@ For example,
 
 ```java
 @PermazenType
-public abstract class User implements JObject {
+public abstract class User implements PermazenObject {
 
   // Fields
 
     // Get this user's username
-    @JField(indexed = true, unique = true)
+    @PermazenField(indexed = true, unique = true)
     @NotNull
     public abstract String getUsername();
     public abstract void setUsername(String username);
@@ -22,17 +22,17 @@ public abstract class User implements JObject {
 
     // Get all users
     public static NavigableSet<User> getAll() {
-        return JTransaction.getCurrent().getAll(User.class);
+        return PermazenTransaction.getCurrent().getAll(User.class);
     }
 
     // Create new user
     public static User create() {
-        return JTransaction.getCurrent().create(User.class);
+        return PermazenTransaction.getCurrent().create(User.class);
     }
 
     // Find user by username
     public static User getByUsername(String username) {
-        final NavigableSet<User> users = JTransaction.getCurrent().queryIndex(
+        final NavigableSet<User> users = PermazenTransaction.getCurrent().queryIndex(
           String.class, "username", User.class).get(username);
         return users != null ? users.first() : null;
     }
@@ -53,7 +53,7 @@ public abstract class Config {
      * Get the singleton instance.
      */
     public static Config getInstance() {
-        final JTransaction jtx = JTransaction.getCurrent();
+        final PermazenTransaction jtx = PermazenTransaction.getCurrent();
         try {
             return jtx.getAll(Config.class).first();
         } catch (NoSuchElementException e) {
@@ -71,13 +71,13 @@ Applications often need access to database objects after a transaction closes. U
 
 Although this adds an extra step, it has two benefits: it gives you more precise control over exactly what data gets held in memory after a transaction closes, and because the in-memory transaction behaves just like any other transaction, you can query your "detached" data using index queries, query for objects by type, etc.
 
-Copying out individual objects is easy using `JObject.copyOut()`:
+Copying out individual objects is easy using `PermazenObject.copyOut()`:
 
 ```java
 // Note: the invoker of this method may be outside of any transaction
 @Transactional
 public User findUser(Predicate<? super User> predicate) {
-    final User user = JTransaction.getCurrent().getAll(User.class)
+    final User user = PermazenTransaction.getCurrent().getAll(User.class)
       .stream().filter(predicate).findAny().orElse(null);
     return user != null ? user.copyOut() : null;
 }
@@ -85,7 +85,7 @@ public User findUser(Predicate<? super User> predicate) {
 
 It's often the case that a database object has some related objects that should go with it when doing such a copy. For example, you probably want to display each `User`'s account name in some table of users in the GUI, etc.. So each `User` has its `Account` as a "related object", and you always want an object's "related objects" to also be copied out with it.
 
-Permazen supports the notion of _reference cascades_, which are useful for accessing an entire graph of related objects at once, for example, using the methods `JObject.copyIn()` and `JObject.copyOut()`. These methods take a cascade name parameter which determines which reference fields to traverse during the copy.
+Permazen supports the notion of _reference cascades_, which are useful for accessing an entire graph of related objects at once, for example, using the methods `PermazenObject.copyIn()` and `PermazenObject.copyOut()`. These methods take a cascade name parameter which determines which reference fields to traverse during the copy.
 
 Copy cascades are similar to JPA's cascades for persist, merge, etc. but are more flexible in several ways.
 
@@ -100,7 +100,7 @@ Here's an example showing a `User` and `Account` classes:
 ```java
 public interface HasAccount {
 
-    @JField(cascades = "load")
+    @PermazenField(cascades = "load")
     @NotNull
     Account getAccount();
     void setAccount(Account account);
@@ -116,12 +116,12 @@ public interface User extends HasAccount<User> {
 Here's a more complex example:
 
 ```java
-public interface Node extends JObject {
+public interface Node extends PermazenObject {
 
     /**
      * Get the parent of this node, or null if node is the root.
      */
-    @JField(cascades = { "tree", "ancestors" }, inverseCascades = { "tree", "descendants" })
+    @PermazenField(cascades = { "tree", "ancestors" }, inverseCascades = { "tree", "descendants" })
     Node getParent();
     void setParent(Node parent);
 
@@ -134,15 +134,15 @@ public interface Node extends JObject {
         return children != null ? children : NavigableSets.empty();
     }
 
-    default Node copySubtreeTo(JTransaction dest) {
+    default Node copySubtreeTo(PermazenTransaction dest) {
         return (Node)this.copyTo(dest, -1, new CopyState(), "descendants");
     }
 
-    default Node copyWithAnscestorsTo(JTransaction dest) {
+    default Node copyWithAnscestorsTo(PermazenTransaction dest) {
         return (Node)this.copyTo(dest, -1, new CopyState(), "ancestors");
     }
 
-    default Node copyEntireTreeTo(JTransaction dest) {
+    default Node copyEntireTreeTo(PermazenTransaction dest) {
         return (Node)this.copyTo(dest, -1, new CopyState(), "tree");
     }
 }
@@ -153,7 +153,7 @@ public interface Node extends JObject {
 A common operation in many applications is when you want to reacquaint yourself with a database object. That is, you have a detached object from a prior transaction, and you want to find the current version of that object in the current transaction. Adding a `getDatabaseInstance()` method makes this easy:
 
 ```java
-public interface HasDatabaseInstance<T extends HasDatabaseInstance<T>> extends JObject {
+public interface HasDatabaseInstance<T extends HasDatabaseInstance<T>> extends PermazenObject {
 
     /**
      * Get the instance in the current transaction corresponding to
@@ -161,7 +161,7 @@ public interface HasDatabaseInstance<T extends HasDatabaseInstance<T>> extends J
      */
     @SuppressWarnings("unchecked")
     public T getDatabaseInstance() {
-        return (T)JTransaction.getCurrent().getJObject(this);
+        return (T)PermazenTransaction.getCurrent().getJObject(this);
     }
 }
 
@@ -267,7 +267,7 @@ public class Employee implements JObjecgt {
 
     // Get a Future to watch for when I need a raise
     public Future<Void> getRaiseNeededFuture() {
-      final JTransaction jtx = this.getTransaction();
+      final PermazenTransaction jtx = this.getTransaction();
       final byte[] key = jtx.getKey(this, "raiseNeededNotification");
       return jtx.getTransaction().getKVTransaction().watchKey(key);
     }
@@ -320,7 +320,7 @@ If your key/value store supports `KVTransaction.watchKey()`, efficient automated
 
 At this point we have a `Counter` that increments every time the view needs to refresh. Now we finish up as follows:
 
-  * Have each view monitor a `Future` returned by `KVTransaction.watchKey()`, where the key to watch corresponds to the `Counter` field (use `JTransaction.getKey()` to determine which key to watch)
+  * Have each view monitor a `Future` returned by `KVTransaction.watchKey()`, where the key to watch corresponds to the `Counter` field (use `PermazenTransaction.getKey()` to determine which key to watch)
   * When the `Future` triggers, refresh the model and view, get a new `Future`, and repeat
 
 If you're using `RaftKVDatabase`, it is safe to load the model in a read-only transaction with `EVENTUAL_COMMITTED` consistency, which means no network traffic will be required.
@@ -348,8 +348,8 @@ Permazen records information about each schema in use in a special meta-data are
 The example below does two things: (a) upgrade all objects to the current schema version, then (b) discards meta-data regarding any obsolete schema versions. Note that `deleteSchemaVersion()` will throw an exception if any objects having that version still exist (for safety), so in the code below (a) must occur prior to (b). Alternatively, you could perform step (b) without upgrading everything in step (a) if you only delete schema versions having no remaining objects; this additional condition is shown in the commented out line.
 
 ```java
-import io.permazen.JObject;
-import io.permazen.JTransaction;
+import io.permazen.PermazenObject;
+import io.permazen.PermazenTransaction;
 import io.permazen.core.Transaction;
 
 import java.util.ArrayList;
@@ -373,8 +373,8 @@ public class SchemaScrubber {
     public void start() {
 
         // Upgrade all database objects to the current schema version
-        final JTransaction jtx = JTransaction.getCurrent();
-        jtx.getAll(JObject.class).forEach(JObject::upgrade);
+        final PermazenTransaction jtx = PermazenTransaction.getCurrent();
+        jtx.getAll(PermazenObject.class).forEach(PermazenObject::upgrade);
 
         // Delete any obsolete schema version meta-data
         final Transaction tx = jtx.getTransaction();
@@ -392,5 +392,5 @@ public class SchemaScrubber {
 ```
 
 Note you can also do this via the CLI:
-  * `eval all().forEach(JObject::upgrade)` will upgrade the entire database
+  * `eval all().forEach(PermazenObject::upgrade)` will upgrade the entire database
   * `jsck -gc` garbage collects unused schema versions

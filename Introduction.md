@@ -47,7 +47,7 @@ Most importantly, Permazen does all of this while remaining **completely type sa
 Permazen itself is configured using just <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/package-summary.html'>a few Java annotations</a>. For example:
 ```java
 @PermazenType
-public interface Person extends JObject {
+public interface Person extends PermazenObject {
 
     // My age
     int getAge();
@@ -67,9 +67,9 @@ Of note:
   * Collection fields are initially empty but always _exist_; `getFriends()` will never return `null`
 * The model class can be a normal POJO, or an `abstract` class or an `interface`
   * Permazen will generate a concrete subclass that overrides/implements the declared bean property methods at runtime
-* `Person` is also declared to implement the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JObject.html'><code>JObject</code></a> interface
+* `Person` is also declared to implement the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenObject.html'><code>PermazenObject</code></a> interface
   * This makes life easier, but there is no requirement that the model class extend or implement anything
-  * Permazen ensures generated subclasses always implement <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JObject.html'><code>JObject</code></a>
+  * Permazen ensures generated subclasses always implement <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenObject.html'><code>PermazenObject</code></a>
 
 ## More Examples
 
@@ -78,7 +78,7 @@ Sometimes a source file is worth a thousand words, so...
 ```java
 public interface HasName {
 
-    @JField(indexed = true)     // this field is indexed
+    @PermazenField(indexed = true)     // this field is indexed
     String getName();
     void setName(String name);
 
@@ -92,7 +92,7 @@ public interface HasName {
     public static <T extends HasName> NavigableSet<T> findByName(Class<T> type, String name) {
 
         // This is how you view an indexed field
-        final NavigableMap<String, NavigableSet<T>> idx = JTransaction.getCurrent()
+        final NavigableMap<String, NavigableSet<T>> idx = PermazenTransaction.getCurrent()
           .queryIndex(type, "name", String.class).asMap();
 
         // Query the index for objects with the given name, if any
@@ -143,12 +143,12 @@ public abstract class User implements HasName {
 
     @NotNull
     @Pattern("[a-z][a-z0-9]+")
-    @JField(indexed = true, unique = true)
+    @PermazenField(indexed = true, unique = true)
     public abstract String getUsername();
     public abstract void setUsername(String username);
 
     @NotNull
-    @JField(onDelete = DeleteAction.DELETE)  // if account is deleted, delete users too
+    @PermazenField(onDelete = DeleteAction.DELETE)  // if account is deleted, delete users too
     public abstract Account getAccount();
     public abstract void setAccount(Account account);
 
@@ -160,7 +160,7 @@ public abstract class User implements HasName {
      */
     public static User getByUsername(String username) {
         try {
-            return JTransaction.getCurrent().queryIndex(User.class,
+            return PermazenTransaction.getCurrent().queryIndex(User.class,
               "username", String.class).asMap().get(username).first();
         } catch (NoSuchElementException e) {
             return null;        // not found
@@ -175,7 +175,7 @@ public abstract class User implements HasName {
      *  sorted in reverse order by username
      */
     public static Stream<User> getByUsernamePrefix(String prefix) {
-        return JTransaction.getCurrent().queryIndex(User.class, "username",
+        return PermazenTransaction.getCurrent().queryIndex(User.class, "username",
           String.class).asMap().subMap(prefix, true, prefix + '\u0000', false)
           .descendingMap().values().stream().flatMap(NavigableSet::stream);
     }
@@ -187,7 +187,7 @@ public abstract class User implements HasName {
      * @return some user matching {@code predicate}, or null if none match
      */
     public static User findUser(Predicate<? super User> predicate) {
-        return JTransaction.getCurrent().getAll(User.class)
+        return PermazenTransaction.getCurrent().getAll(User.class)
           .stream().filter(predicate).findAny().orElse(null);
     }
 
@@ -200,7 +200,7 @@ public abstract class User implements HasName {
      */
     @Transactional
     public static User createUser(Account account, String username, String name) {
-        final User user = JTransaction.getCurrent().create(User.class);
+        final User user = PermazenTransaction.getCurrent().create(User.class);
         user.setAccount(account);
         user.setUsername(username);
         user.setName(name);
@@ -235,11 +235,11 @@ In the case of complex fields with primitive sub-field type, both true primitive
 
 ```java
 @PermazenType
-public abstract class Person implements JObject {
+public abstract class Person implements PermazenObject {
 
     public abstract Set<Integer> wrapperSet();      // element type is java.lang.Integer
 
-    @JSetField(element = @JField(type = "int"))
+    @PermazenSetField(element = @PermazenField(type = "int"))
     public abstract Set<Integer> primitiveSet();    // element type is int
 
     public void test() {
@@ -257,13 +257,13 @@ public abstract class Person implements JObject {
 
 Once you have defined your classes, programming with Permazen is all normal Java programming. There is no "query language".
 
-A <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html'><code>JTransaction</code></a> represents a Permazen transaction. In typical usage, a `JTransaction` is associated with the current thread and made available via the static method `JTransaction.getCurrent()`. For example, when using <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a> and Permazen's <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/PermazenTransactionManager.html'><code>PermazenTransactionManager</code></a> implementation.
+A <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenTransaction.html'><code>PermazenTransaction</code></a> represents a Permazen transaction. In typical usage, a `PermazenTransaction` is associated with the current thread and made available via the static method `PermazenTransaction.getCurrent()`. For example, when using <a href='http://projects.spring.io/spring-framework/'>Spring Framework</a> and Permazen's <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/PermazenTransactionManager.html'><code>PermazenTransactionManager</code></a> implementation.
 
-You can also manage transactions yourself, creating them via `Permazen.createTransaction()`, associating them with the current thread via `JTransaction.setCurrent()`, and always closing them via `JTransaction.commit()` or `JTransaction.rollback()`.
+You can also manage transactions yourself, creating them via `Permazen.createTransaction()`, associating them with the current thread via `PermazenTransaction.setCurrent()`, and always closing them via `PermazenTransaction.commit()` or `PermazenTransaction.rollback()`.
 
-All state associated with Permazen objects lives in the `JTransaction`; the model objects themselves are essentially stateless. When you access a field of a model object, you are implicitly pulling that field's value from the `JTransaction` associated with the object. Each transaction has its own pool of representative Java objects.
+All state associated with Permazen objects lives in the `PermazenTransaction`; the model objects themselves are essentially stateless. When you access a field of a model object, you are implicitly pulling that field's value from the `PermazenTransaction` associated with the object. Each transaction has its own pool of representative Java objects.
 
-If you try to access a `Person` object in a transaction after that `Person` has been deleted, you get a `DeletedObjectException`. You can check for this condition via `JObject.exists()`, and (if need be) recreate the object (with all fields reset) via `JObject.recreate()`.
+If you try to access a `Person` object in a transaction after that `Person` has been deleted, you get a `DeletedObjectException`. You can check for this condition via `PermazenObject.exists()`, and (if need be) recreate the object (with all fields reset) via `PermazenObject.recreate()`.
 
 ### Finding Objects
 
@@ -274,16 +274,16 @@ To get all `Person`s:
 ```java
     // Get all people
     public static Set<Person> getAll() {
-        return JTransaction.getCurrent().getAll(Person.class);
+        return PermazenTransaction.getCurrent().getAll(Person.class);
     }
 ```
 
-The parameter to `JTransaction.getAll()` can be any Java type, including interface types, e.g.:
+The parameter to `PermazenTransaction.getAll()` can be any Java type, including interface types, e.g.:
 
 ```java
     // Get all objects that implement the HasName interface
     public static Set<HasName> getAllNamed() {
-        return JTransaction.getCurrent().getAll(HasName.class);
+        return PermazenTransaction.getCurrent().getAll(HasName.class);
     }
 ```
 
@@ -291,22 +291,22 @@ All objects have an internal 64-bit object ID which is represented by the <a hre
 
 ```java
     public static Person find(ObjId id) {
-        return JTransaction.getCurrent().getJObject(id, Person.class);
+        return PermazenTransaction.getCurrent().getJObject(id, Person.class);
     }
 ```
 
 The `getJObject()` method simply returns a `Person` object with the specified object ID without checking whether the `Person` actually exists in the transaction; use `exists()` for that.
 
-To query by index, use `JTransaction.queryIndex()`, specifying the type of value you're looking for (this may be narrower that what is actually indexed), and the name and type of the indexed field:
+To query by index, use `PermazenTransaction.queryIndex()`, specifying the type of value you're looking for (this may be narrower that what is actually indexed), and the name and type of the indexed field:
 
 ```java
-    @JField(indexed = true)
+    @PermazenField(indexed = true)
     public abstract String getLastName();
     public abstract void setLastName(String lastName);
 
     public static NavigableSet<Person> findByLastName(String lastName) {
         final NavigableSet<Person> peopleWithName
-          = JTransaction.queryIndex(Person.class, "lastName", String.class).asMap().get(lastName);
+          = PermazenTransaction.queryIndex(Person.class, "lastName", String.class).asMap().get(lastName);
         return peopleWithName != null ? peopleWithName : Collections.emptyNavigableSet();
     }
 ```
@@ -314,26 +314,26 @@ To query by index, use `JTransaction.queryIndex()`, specifying the type of value
 For primitive field types, use the wrapper type:
 
 ```java
-    @JField(indexed = true)
+    @PermazenField(indexed = true)
     public abstract int getAge();
     public abstract void setAge(int age);
 
     public static Stream<Person> findOlderThan(int age) {
-        return JTransaction.queryIndex(Person.class, "age", Integer.class).asMap()
+        return PermazenTransaction.queryIndex(Person.class, "age", Integer.class).asMap()
           .tailMap(age, false).values().stream().flatMap(NavigableSet::stream);
     }
 ```
 
-For composite indexes, `JTransaction.queryCompositeIndex()` performs the lookup.
+For composite indexes, `PermazenTransaction.queryCompositeIndex()` performs the lookup.
 
 ### Object Lifecycle
 
-To create a `Person`, invoke `create()` on a <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html'><code>JTransaction</code></a> object, e.g.:
+To create a `Person`, invoke `create()` on a <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenTransaction.html'><code>PermazenTransaction</code></a> object, e.g.:
 
 ```java
     // Create a Person
     public static Person create() {
-        return JTransaction.getCurrent().create(Person.class);
+        return PermazenTransaction.getCurrent().create(Person.class);
     }
 ```
 
@@ -343,7 +343,7 @@ To delete a `Person`:
 person.delete();
 ```
 
-The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JObject.html'><code>JObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `JObject`, but life is a easier if they are.
+The `exists()`, `delete()`, and `recreate()` methods are part of the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenObject.html'><code>PermazenObject</code></a> interface, which all generated model subclasses implement. Your classes don't have to to be declared to implement `PermazenObject`, but life is a easier if they are.
 
 ### Delete Action and Delete Cascade
 
@@ -374,7 +374,7 @@ The second requirement is inherent in the nature of persistence programming, bec
 
 Permazen also allows object deletion to cascade to other objects referenced by the deleted object. If so configured, these other objects will also be deleted, and the cascade will proceed recursively if needed (cycles in the graph of references are handled correctly).
 
-See <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'><code>@JField</code></a> for details on configuring the delete behavior for reference fields.
+See <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/PermazenField.html'><code>@PermazenField</code></a> for details on configuring the delete behavior for reference fields.
 
 ### Indexes
 
@@ -394,16 +394,16 @@ Having to write that code is a _good_ thing: Permazen is exposing the underlying
 
 With a large database, such a whole database iteration could be impractically slow. At least with Permazen, it will be slow for an obvious reason, not mysteriously so. An explicit goal of Permazen is that it not be possible to have queries be horribly slow unless you write them that way yourself!
 
-Of course this is the perfect situation for an **index** on the `age` field. Here we create one by adding `indexed = true` to the `@JField` annotation:
+Of course this is the perfect situation for an **index** on the `age` field. Here we create one by adding `indexed = true` to the `@PermazenField` annotation:
 
 ```java
     // My age - now indexed!
-    @JField(indexed = true)
+    @PermazenField(indexed = true)
     public abstract int getAge();
     public abstract void setAge(int age);
 
     public boolean existsPersonOfAge(int age) {
-        return JTransaction.getCurrent().queryIndex(
+        return PermazenTransaction.getCurrent().queryIndex(
           Person.class, "age", Integer.class).asMap().containsKey(age);
     }
 ```
@@ -416,7 +416,7 @@ Permazen simple indexes implement the <a href='http://permazen.github.io/permaze
 
 ```java
     public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
-        return JTransaction.getCurrent().queryIndex(Person.class,
+        return PermazenTransaction.getCurrent().queryIndex(Person.class,
           "age", Integer.class).asMap();
     }
 ```
@@ -425,7 +425,7 @@ Permazen simple indexes implement the <a href='http://permazen.github.io/permaze
 
 ```java
     public static NavigableSet<Tuple2<Integer, Person>> queryPersonAges() {
-        return JTransaction.getCurrent().queryIndex(Person.class,
+        return PermazenTransaction.getCurrent().queryIndex(Person.class,
           "age", Integer.class).asSet();
     }
 ```
@@ -436,7 +436,7 @@ For example, if `HappyPerson extends Person` and you only want to find happy peo
 
 ```java
     public static NavigableMap<Integer, NavigableSet<HappyPerson>> queryHappyPersonAges() {
-        return JTransaction.getCurrent().queryIndex(HappyPerson.class,
+        return PermazenTransaction.getCurrent().queryIndex(HappyPerson.class,
           "age", Integer.class).asMap();
     }
 ```
@@ -444,13 +444,13 @@ For example, if `HappyPerson extends Person` and you only want to find happy peo
 Or, suppose your schema has evolved over time and the old superclass `Mammal` which `Person` used to extend no longer exists, but you still have some leftover non-human `Mammal`'s in your database and you want to include them in the index query. Then you can do this:
 
 ```java
-    public static NavigableMap<Integer, NavigableSet<JObject>> queryObjectAges() {
-        return JTransaction.getCurrent().queryIndex(JObject.class,
+    public static NavigableMap<Integer, NavigableSet<PermazenObject>> queryObjectAges() {
+        return PermazenTransaction.getCurrent().queryIndex(PermazenObject.class,
           "age", Integer.class).asMap();
     }
 ```
 
-Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/UntypedJObject.html'><code>UntypedJObject</code></a>'s. You can still access their fields by directly invoking the corresponding `JTransaction` introspection methods.
+Since your old `Mammal` class is long gone, the old `Mammal` objects will appear as <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/UntypedPermazenObject.html'><code>UntypedPermazenObject</code></a>'s. You can still access their fields by directly invoking the corresponding `PermazenTransaction` introspection methods.
 
 <b>In all cases, Permazen guarantees type safety</b>, even in the face of arbitrary refactoring of your code over time.
 
@@ -463,7 +463,7 @@ Since index maps are `NavigableMap`s, you can efficiently find the minimum or ma
     }
 ```
 
-Since we have a `NavigableSet<Person>`, you may be wondering what sort order applies to `Person`. Permazen sorts database objects by their unique object ID (the object ID is available via `JObject.getObjId()`). Object IDs are opaque 64-bit values. Newly created objects get a randomly generated value which avoids distributed database contention that would otherwise occur with an auto-increment counter.
+Since we have a `NavigableSet<Person>`, you may be wondering what sort order applies to `Person`. Permazen sorts database objects by their unique object ID (the object ID is available via `PermazenObject.getObjId()`). Object IDs are opaque 64-bit values. Newly created objects get a randomly generated value which avoids distributed database contention that would otherwise occur with an auto-increment counter.
 
 Object ID's include an encoding of the object's type (i.e., Java model class) as a prefix. Therefore, objects of the same type sort together.
 
@@ -475,57 +475,57 @@ You can also index complex fields, by indexing the `element` sub-field of a `Set
 
 ```java
 @PermazenType
-public abstract class Student implements JObject {
+public abstract class Student implements PermazenObject {
 
   // Database Fields
 
     // The classes this student is attending
-    @JSetField(element = @JField(indexed = true))
+    @PermazenSetField(element = @PermazenField(indexed = true))
     public abstract Set<LectureClass> getLectureClasses();
 
     // This student's ranking of his/her teachers
-    @JListField(element = @JField(indexed = true))
+    @PermazenListField(element = @PermazenField(indexed = true))
     public abstract List<Teacher> getTeacherRankings();
 
     // This student's test scores
-    @JMapField(key = @JField(indexed = true), value = @JField(indexed = true))
+    @PermazenMapField(key = @PermazenField(indexed = true), value = @PermazenField(indexed = true))
     public abstract Map<Test, Float> getTestScores();
 
   // Index Query Methods
 
     // Map classes to students in the class
     public static NavigableMap<LectureClass, NavigableSet<Student>> queryStudentsByLectureClass() {
-        return JTransaction.getCurrent().queryIndex(
+        return PermazenTransaction.getCurrent().queryIndex(
           Student.class, "lectureClasses.element", LectureClass.class).asMap();
     }
 
     // Map teacher to students that rank the teacher
     public static NavigableMap<Teacher, Student> queryStudentsRankings() {
-        return JTransaction.getCurrent().queryIndex(
+        return PermazenTransaction.getCurrent().queryIndex(
           Student.class, "teacherRankings.element", Teacher.class).asMap();
     }
 
     // Map tests to students who have taken the test
     public static NavigableMap<Test, NavigableSet<Student>> queryStudentsByTest() {
-        return JTransaction.getCurrent().queryIndex(
+        return PermazenTransaction.getCurrent().queryIndex(
           Student.class, "testScores.key", Test.class).asMap();
     }
 
     // Map tests scores to the students who got that score on some test
     public static NavigableMap<Float, NavigableSet<Student>> queryStudentsByTestScore() {
-        return JTransaction.getCurrent().queryIndex(
+        return PermazenTransaction.getCurrent().queryIndex(
           Student.class, "testScores.value", Float.class).asMap();
     }
 }
 ```
 
-In Permazen, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'><code>@JField</code></a> annotations are actually unnecessary except for `testScores.value`.
+In Permazen, reference fields are always indexed (analogous to SQL, where an index is required for foreign key constraints). So in the above example, <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/PermazenField.html'><code>@PermazenField</code></a> annotations are actually unnecessary except for `testScores.value`.
 
 Indexes are a perfect way to provide Java access to both sides of a one-to-many, many-to-one, or many-to-many relationship without there having to actually be any redundant information: you just query the index for the "inverse" side of the relationship:
 
 ```java
 @PermazenType
-public abstract class User implements JObject {
+public abstract class User implements PermazenObject {
 
     // Get this user's account
     public abstract Account getAccount();
@@ -533,7 +533,7 @@ public abstract class User implements JObject {
 }
 
 @PermazenType
-public abstract class Account implements JObject {
+public abstract class Account implements PermazenObject {
 
     // Get all users with this account
     public NavigableSet<User> getUsers() {
@@ -552,9 +552,9 @@ In Permazen, indexes are always up-to-date, reflecting the current transaction s
 Permazen also supports composite indexes. A composite index is an index on more than one field. Composite indexes are mainly useful when you need to efficiently sort on multiple fields at once:
 
 ```java
-@JCompositeIndex(name = "byName", fields = { "lastName", "firstName" })
+@PermazenCompositeIndex(name = "byName", fields = { "lastName", "firstName" })
 @PermazenType
-public abstract class Person implements JObject {
+public abstract class Person implements PermazenObject {
 
     public abstract String getLastName();
     public abstract void setLastName(String lastName);
@@ -564,7 +564,7 @@ public abstract class Person implements JObject {
 
     // Get Person's sorted by last name, then first name
     public static Index2<String, String, Person> queryByLastNameFirstName() {
-        return JTransaction.getCurrent().queryCompositeIndex(Person.class, "byName", String.class, String.class);
+        return PermazenTransaction.getCurrent().queryCompositeIndex(Person.class, "byName", String.class, String.class);
     }
 }
 ```
@@ -590,24 +590,24 @@ For example:
 
 ```java
 @PermazenType
-public abstract class Student implements JObject {
+public abstract class Student implements PermazenObject {
 
     // This student's ranking of his/her teachers
     public abstract List<Teacher> getTeacherRankings();
 
     // This student's test scores
-    @JMapField(value = @JField(indexed = true))
+    @PermazenMapField(value = @PermazenField(indexed = true))
     public abstract Map<Test, Float> getTestScores();
 
     // Map teacher to students that rank the teacher AND the coresponding rank(s)
     public static Index2<Teacher, Student, Integer> queryStudentsRankings() {
-        return JTransaction.getCurrent().queryListElementIndex(     // instead of querySimpleField()
+        return PermazenTransaction.getCurrent().queryListElementIndex(     // instead of querySimpleField()
           Student.class, "teacherRankings.element", Teacher.class);
     }
 
     // Map tests scores to the students who got that score on some test AND the test(s)
     public static Index2<Float, Student, Test> queryStudentsByTestScore() {
-        return JTransaction.getCurrent().queryMapValueIndex(        // instead of querySimpleField()
+        return PermazenTransaction.getCurrent().queryMapValueIndex(        // instead of querySimpleField()
           Student.class, "testScores.value", Float.class, Test.class);
     }
 }
@@ -659,12 +659,12 @@ In Permazen reference fields, including sub-fields of a collection field, are al
     }
 ```
 
-Permazen defines a **reference path** as a sequence of steps through reference fields from some set of starting objects to a set of target objects; see <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/ReferencePath.html'><code>ReferencePath</code></a>. Permazen also provides <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html'><code>JTransaction.followReferencePath()</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html'><code>JTransaction.invertReferencePath()</code></a> convenience methods:
+Permazen defines a **reference path** as a sequence of steps through reference fields from some set of starting objects to a set of target objects; see <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/ReferencePath.html'><code>ReferencePath</code></a>. Permazen also provides <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenTransaction.html'><code>PermazenTransaction.followReferencePath()</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenTransaction.html'><code>PermazenTransaction.invertReferencePath()</code></a> convenience methods:
 
 ```java
     // Who considers any of my friends a friend-of-a-friend?
     public Set<Person> whoConsidersAnyOfMyFriendsAFriendOfAFriend() {
-        final JTransaction jtx = this.getTransaction();
+        final PermazenTransaction jtx = this.getTransaction();
         final ReferencePath path = jtx.getPermazen().parseReferencePath(
           Person.class, "friend.element.friend.element", false);
         return jtx.invertReferencePath(path, this.getFriends());
@@ -681,9 +681,9 @@ Permazen transactions can be thought of as containers for the state of objects. 
 
 In the case of JPA, some state may be available after a transaction (detached objects), but exactly which state is often difficult to control or determine.
 
-To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", Permazen provides <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/DetachedJTransaction.html'>detached transactions</a>. Detached transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
+To allow you to keep a "snapshot" of some portion of the transaction state after that transaction has closed, and be able to specify exactly how much information to "snapshot", Permazen provides <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/DetachedPermazenTransaction.html'>detached transactions</a>. Detached transactions are independent, in-memory transactions that persist as long as you keep a reference to them.
 
-Detached transactions are initially empty; you can copy objects between any two transactions (of either kind) using the `JObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a cascade name, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
+Detached transactions are initially empty; you can copy objects between any two transactions (of either kind) using the `PermazenObject` methods `copyIn()` and `copyOut()`. These methods allow you to specify precisely how much information you want to copy, either as a cascade name, or by explicitly providing an `Iterable` containing the objects to copy. When copying data between transactions, the copies are performed efficiently at the key/value level, and cycles in the graph of object references are handled correctly.
 
 Unlike in JPA, where detached objects are just plain objects, a detached transaction is a fully functional transaction and supports all Permazen features such as index queries, reference inversion, validation, change notification, etc. As a result, your code works the same either way.
 
@@ -691,11 +691,11 @@ Detached transactions make a perfect foundation for user interface presentation 
 
 #### Copying Data to/from Transactions
 
-As mentioned above, the `JObject.copyIn()` and `JObject.copyOut()` methods can be used to copy individual objects between transactions. However, you often need to copy multiple objects related to each other by references.
+As mentioned above, the `PermazenObject.copyIn()` and `PermazenObject.copyOut()` methods can be used to copy individual objects between transactions. However, you often need to copy multiple objects related to each other by references.
 
-The easy way to do that is using **reference cascades**. In short, you can configure any reference to be part of one or more defined cascades. The methods `JObject.copyIn()` and `JObject.copyOut()` can then be used to copy not only the target object, but all objects reachable through the specified cascade. Cascades can flow through reference fields in either the forward or reverse direction, and reference cycles are handled properly.
+The easy way to do that is using **reference cascades**. In short, you can configure any reference to be part of one or more defined cascades. The methods `PermazenObject.copyIn()` and `PermazenObject.copyOut()` can then be used to copy not only the target object, but all objects reachable through the specified cascade. Cascades can flow through reference fields in either the forward or reverse direction, and reference cycles are handled properly.
 
-cascades are described in detail in the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'>`@JField`</a> Javadoc.
+cascades are described in detail in the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/PermazenField.html'>`@PermazenField`</a> Javadoc.
 
 #### Serializing Data using Detached Transactions
 
@@ -717,15 +717,15 @@ The way that storage ID's are encoded requires fewer bytes for smaller values. V
 
 ```java
 @PermazenType(storageId = 100)
-public abstract class Person implements JObject {
+public abstract class Person implements PermazenObject {
 
     // My age
-    @JField(storageId = 101)
+    @PermazenField(storageId = 101)
     public abstract int getAge();
     public abstract void setAge(int age);
 
     // My friends
-    @JSetField(storageId = 102, element = @JField(storageId = 103))
+    @PermazenSetField(storageId = 102, element = @PermazenField(storageId = 103))
     public abstract Set<Person> getFriends();
 }
 ```
@@ -896,7 +896,7 @@ Here is what happens when an object with version X is read by the application se
      - Newly removed fields are removed (pending step #2)
      - Newly added fields are added and initialized to their default values
      - Any associated indexes are updated as necessary
-  1. For simple fields that have changed type, the configured <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JField.html'><code>@JField.upgradeConversion()</code></a> policies are applied.
+  1. For simple fields that have changed type, the configured <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/PermazenField.html'><code>@PermazenField.upgradeConversion()</code></a> policies are applied.
   1. Any <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with some or all of these parameters:
      - The old schema version
      - The new schema version
@@ -948,7 +948,7 @@ private void applySchemaChanges(Map<String, Object> oldValues) {
 }
 ```
 
-Object versions are themselves indexed; you can access this index via `JTransaction.queryVersion()`. This makes it easy to implement a one time process that proactively visits every object that needs to be upgraded.
+Object versions are themselves indexed; you can access this index via `PermazenTransaction.queryVersion()`. This makes it easy to implement a one time process that proactively visits every object that needs to be upgraded.
 
 ### Schema Migration
 
@@ -975,7 +975,7 @@ Now your upgrade rolls out in two phases:
   1. Upgrade all machines from version 1.0 to 1.5
   1. Upgrade all machines from version 1.5 to 2.0
 
-During phase 1, all objects stay at schema version #1. During phase 2, objects are upgraded and downgraded as necessary as different servers access them. Once phase 2 is complete, all future object accesses will use schema version #2, upgrading old version #1 objects on demand over time. Or, you can run a one-time scan that upgrades objects using `JObject.upgrade()`.
+During phase 1, all objects stay at schema version #1. During phase 2, objects are upgraded and downgraded as necessary as different servers access them. Once phase 2 is complete, all future object accesses will use schema version #2, upgrading old version #1 objects on demand over time. Or, you can run a one-time scan that upgrades objects using `PermazenObject.upgrade()`.
 
 Voilà - an incremental, multi-node rolling application upgrade across releases using incompatible schema versions and with no downtime.
 
@@ -990,7 +990,7 @@ Permazen supports automatic incremental verification of JSR 303 validation const
 What is described above is the same as supplied by e.g., JPA. However, Permazen also adds a few additional useful features.
 
   * You can manually add any object to the validation queue by invoking `revalidate()` on that object.
-  * You can trigger processing of the validation queue at any time via `JTransaction.validate()`, or empty the queue via `JTransaction.resetValidationQueue()`
+  * You can trigger processing of the validation queue at any time via `PermazenTransaction.validate()`, or empty the queue via `PermazenTransaction.resetValidationQueue()`
   * You can supply custom validation logic by annotating a method with `@Validate`. All such methods will be invoked when the object is validated.
   * Combining `@Validate` with `@OnChange` allows you to validate complex, multi-object constraints (see below)
 
@@ -999,9 +999,9 @@ Note that Permazen validates on a per-object basis. Therefore, the `@Valid` cons
 ### Configuring Validation
 
 When creating a new Permazen transaction, you specify the `ValidationMode` for the transaction. The default is `AUTOMATIC` which gives the behavior described above. The available options are:
-  * `DISABLED` - no validation will be performed, even if you invoke `JTransaction.validate()` explicitly
-  * `MANUAL` - validation is only performed when you invoke `JTransaction.validate()` explicitly; changes to fields with JSR 303 annotations do _not_ enqueue the object for validation
-  * `AUTOMATIC` - validation is performed when you invoke `JTransaction.validate()` explicitly, and automatically on `commit()`; changes to fields with JSR 303 annotations automatically enqueue the object for validation
+  * `DISABLED` - no validation will be performed, even if you invoke `PermazenTransaction.validate()` explicitly
+  * `MANUAL` - validation is only performed when you invoke `PermazenTransaction.validate()` explicitly; changes to fields with JSR 303 annotations do _not_ enqueue the object for validation
+  * `AUTOMATIC` - validation is performed when you invoke `PermazenTransaction.validate()` explicitly, and automatically on `commit()`; changes to fields with JSR 303 annotations automatically enqueue the object for validation
 
 ### Complex Validation
 
@@ -1043,9 +1043,9 @@ For example, this code would ensure all usernames were unique:
 
 ```java
 @PermazenType
-public abstract class User implements JObject {
+public abstract class User implements PermazenObject {
 
-    @JField(indexed = true, unique = true)
+    @PermazenField(indexed = true, unique = true)
     public abstract String getUsername();
     public abstract void setUsername(String username);
 }
@@ -1058,7 +1058,7 @@ Often there is a special value or two that you want to exclude from a uniqueness
 For example:
 
 ```java
-@JField(indexed = true, unique = true, uniqueExclude = { "NaN", "Infinity", "-Infinity" })
+@PermazenField(indexed = true, unique = true, uniqueExclude = { "NaN", "Infinity", "-Infinity" })
 public abstract float getPriority();
 public abstract void setPriority(float priority);
 ```

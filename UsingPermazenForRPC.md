@@ -10,7 +10,7 @@ To set this up, you need to:
 
 When you're ready to send data, create a detached (i.e., in-memory) transaction from the Permazen database, populate the transaction with the data to send, serialize the underlying key/value pairs (this is trivial), and send it across.
 
-If you're building a Spring application, the [JObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/JObjectHttpMessageConverter.html) handles all the details for you. If not using Spring, you can refer to that class for the mechanics.
+If you're building a Spring application, the [PermazenObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/PermazenObjectHttpMessageConverter.html) handles all the details for you. If not using Spring, you can refer to that class for the mechanics.
 
 Here's how you would set this up with Spring:
 
@@ -19,7 +19,7 @@ Here's how you would set this up with Spring:
     <bean id="clientRestTemplate" class="org.springframework.web.client.RestTemplate">
         <property name="messageConverters">
             <util:list>
-                <bean class="io.permazen.spring.JObjectHttpMessageConverter" c:jdb-ref="myPermazenInstance"/>
+                <bean class="io.permazen.spring.PermazenObjectHttpMessageConverter" c:jdb-ref="myPermazenInstance"/>
             </util:list>
         </property>
     </bean>
@@ -29,7 +29,7 @@ Your client-side Java code might look something like this:
 
 ```java
 import io.permazen.Permazen;
-import io.permazen.JTransaction;
+import io.permazen.PermazenTransaction;
 import io.permazen.ValidationMode;
 
 import java.net.URI;
@@ -53,7 +53,7 @@ public class MyClient {
     public MyResponse sendRequest() throws RestClientException {
 
         // Create an in-memory transaction
-        final JTransaction jtx = this.restPermazen.createDetachedTransaction();
+        final PermazenTransaction jtx = this.restPermazen.createDetachedTransaction();
 
         // Populate it with request object(s)
         final MyRequest request = jtx.create(MyRequest.class);
@@ -65,13 +65,13 @@ public class MyClient {
 }
 ```
 
-On the server side, you would configure a [JObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/JObjectHttpMessageConverter.html) to deserialize incoming requests.
+On the server side, you would configure a [PermazenObjectHttpMessageConverter](http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/PermazenObjectHttpMessageConverter.html) to deserialize incoming requests.
 
 Note in the example below, we are enabling validation. This means by the time your Java code processes the request, you can safely assume every object in the entire transaction has already been validated.
 
 ```xml
     <!-- Message converter for REST requests and responses -->
-    <bean id="restMessageConverter" class="io.permazen.spring.JObjectHttpMessageConverter" c:jdb-ref="restPermazen">
+    <bean id="restMessageConverter" class="io.permazen.spring.PermazenObjectHttpMessageConverter" c:jdb-ref="restPermazen">
         <property name="validationGroups">
             <util:list/>  <!-- an empty list means use the default validation group -->
         </property>
@@ -111,7 +111,7 @@ public class RestController {
       HttpServletResponse httpResponse, @RequestBody MyRequest request) throws IOException {
 
         // Create an in-memory transaction
-        final JTransaction jtx = this.restPermazen.createDetachedTransaction();
+        final PermazenTransaction jtx = this.restPermazen.createDetachedTransaction();
 
         // Populate it with response object(s)
         final MyResponse response = jtx.create(MyResponse.class);

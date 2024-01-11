@@ -6,7 +6,7 @@ First, here's a high level view of what's required to get Permazen up and runnin
 
 Model classes are normal Java interfaces, abstract classes, or POJO's with the `@PermazenType` annotation.
 
-Database fields are automatically created for any abstract getter methods. To include a non-abstract method, or to override the default configuration for a field (e.g., to index it), add the `@JField` annotation.
+Database fields are automatically created for any abstract getter methods. To include a non-abstract method, or to override the default configuration for a field (e.g., to index it), add the `@PermazenField` annotation.
 
 **Choose a key/value Store**
 
@@ -117,14 +117,14 @@ final Permazen jdb = new PermazenFactory()
 Once you have a `Permazen` instance, you can create and commit transactions:
 
 ```java
-    final JTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
-    JTransaction.setCurrent(jtx);
+    final PermazenTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
+    PermazenTransaction.setCurrent(jtx);
     try {
         // Do work here ...
         tx.commit();
     } finally {
         tx.rollback();        // this is always safe to invoke, even if commit() succeeded
-        JTransaction.setCurrent(null);
+        PermazenTransaction.setCurrent(null);
     }
 ```
 
@@ -149,7 +149,7 @@ In these cases, the user is expected to retry the transaction. This has a few of
     * Therefore, transaction operations should be idempotent with respect to the data in the database
     * In particular, any transaction that adds new data should be able to detect if the data has already been added
   * If a transaction has any side-effects, such as firing off an email or modifying in-memory object state, they should be performed in a transaction callback so they aren't accidentally duplicated
-    * In Permazen, register a <a href="http://permazen.github.io/permazen/site/apidocs/io/permazen/core/Transaction.Callback.html"><code>Transaction.Callback</code></a> on the underlying core API transaction available via <a href="http://permazen.github.io/permazen/site/apidocs/io/permazen/core/Transaction.html"><code>JTransaction.getCurrent().getTransaction()</code></a>
+    * In Permazen, register a <a href="http://permazen.github.io/permazen/site/apidocs/io/permazen/core/Transaction.Callback.html"><code>Transaction.Callback</code></a> on the underlying core API transaction available via <a href="http://permazen.github.io/permazen/site/apidocs/io/permazen/core/Transaction.html"><code>PermazenTransaction.getCurrent().getTransaction()</code></a>
     * If you're using Spring, you can use the <a href='http://docs.spring.io/spring/docs/current/javadoc-api/index.html?org/springframework/transaction/support/TransactionSynchronizationManager.html'><code>TransactionSynchronizationManager</code></a>
 
 In the case of `Permazen`, retryable exceptions from the underlying database are wrapped in `RetryTransactionException`; the Permazen Spring transaction manager converts this into a `PessimisticLockingFailureException`.
@@ -179,13 +179,13 @@ import java.util.NavigableMap;
 import java.util.Set;
 import java.util.stream.Stream;
  
-import io.permazen.JObject;
+import io.permazen.PermazenObject;
 import io.permazen.Permazen;
 import io.permazen.PermazenFactory;
-import io.permazen.JTransaction;
+import io.permazen.PermazenTransaction;
 import io.permazen.ValidationMode;
 import io.permazen.annotation.PermazenType;
-import io.permazen.annotation.JField;
+import io.permazen.annotation.PermazenField;
 import io.permazen.core.Database;
 import io.permazen.kv.RetryTransactionException;
 import io.permazen.kv.simple.XMLKVDatabase;
@@ -252,8 +252,8 @@ public class PermazenExample {
     public static void doInTransaction(Permazen jdb, Runnable action) {
         int numTries = 0;
         while (true) {
-            final JTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
-            JTransaction.setCurrent(jtx);
+            final PermazenTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
+            PermazenTransaction.setCurrent(jtx);
             try {
                 action.run();
                 jtx.commit();
@@ -264,7 +264,7 @@ public class PermazenExample {
                 continue;
             } finally {
                 jtx.rollback();
-                JTransaction.setCurrent(null);
+                PermazenTransaction.setCurrent(null);
             }
         }
     }
@@ -272,10 +272,10 @@ public class PermazenExample {
 // Model Classes
     
     @PermazenType
-    public abstract static class Person implements JObject {
+    public abstract static class Person implements PermazenObject {
         
         // My age
-        @JField(indexed = true)
+        @PermazenField(indexed = true)
         public abstract int getAge();
         public abstract void setAge(int age);
         
@@ -323,11 +323,11 @@ public class PermazenExample {
         }
         
         public static Person create() {
-            return JTransaction.getCurrent().create(Person.class);
+            return PermazenTransaction.getCurrent().create(Person.class);
         }
         
         public static NavigableSet<Person> getAll() {
-            return JTransaction.getCurrent().getAll(Person.class);
+            return PermazenTransaction.getCurrent().getAll(Person.class);
         }
     }
 }

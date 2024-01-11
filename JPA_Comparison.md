@@ -169,11 +169,11 @@ In addition, there is less need for composite (multi-field) indexes. In Permazen
   // Person index queries
 
     public static NavigableMap<String, NavigableSet<Person>> queryLastName() {
-        return JTransaction.getCurrent().queryIndex(Person.class, "lastName", String.class).asMap();
+        return PermazenTransaction.getCurrent().queryIndex(Person.class, "lastName", String.class).asMap();
     }
 
     public static NavigableMap<String, NavigableSet<Person>> queryFirstName() {
-        return JTransaction.getCurrent().queryIndex(Person.class, "firstName", String.class).asMap();
+        return PermazenTransaction.getCurrent().queryIndex(Person.class, "firstName", String.class).asMap();
     }
 
     public static NavigableSet<Person> getByLastAndFirstName(String last, String first) {
@@ -214,7 +214,7 @@ Permazen provides a simple solution to the more general version of this problem 
 
 Due to underlying limitations, not all key/value database implementations support `watchKey()`, but several do including [`FoundationKVDatabase`](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/fdb/FoundationKVDatabase.html), [`RocksDBKVDatabase`](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/rocksdb/RocksDBKVDatabase.html), [`LevelDBKVDatabase`](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/leveldb/LevelDBKVDatabase.html), and the [`RaftKVDatabase`](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/raft/RaftKVDatabase.html) distributed key/value database.
 
-The [`JTransaction`](http://permazen.github.io/permazen/site/apidocs/io/permazen/JTransaction.html) class provides a `getKey()` method that returns the key associated with any field in any object. So it's easy to get notified of a change in one object field. It's also possible to monitor an arbitrary subset of the database, by watching a "sentinel" field that gets modified by `@OnChange` notifications.
+The [`PermazenTransaction`](http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenTransaction.html) class provides a `getKey()` method that returns the key associated with any field in any object. So it's easy to get notified of a change in one object field. It's also possible to monitor an arbitrary subset of the database, by watching a "sentinel" field that gets modified by `@OnChange` notifications.
 
 ## Problem #7: Database Schema and Upgrades
 
@@ -259,8 +259,8 @@ Welcome to Permazen JShell. Your Permazen CLI session is available via "session"
 |  Welcome to JShell -- Version 17.0.9
 |  For an introduction type: /help intro
 
-jshell> io.permazen.JTransaction.getCurrent();
-$1 ==> io.permazen.JTransaction@58cb053d
+jshell> io.permazen.PermazenTransaction.getCurrent();
+$1 ==> io.permazen.PermazenTransaction@58cb053d
 
 jshell> /exit
 |  Goodbye
