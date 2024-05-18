@@ -42,7 +42,7 @@ Permazen is has these layers (from top to bottom):
 
 At the bottom layer is a simple `byte[]` array *key/value* database.
 Transactions are supported at this layer and several implementations are included;
-see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/package-summary.html[io.permazen.kv]
+see http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/package-summary.html[io.permazen.kv]
 and sub-packages.
 
 On top of that sits the *core API* layer, which provides a rigourous
@@ -51,7 +51,7 @@ simple fields of any atomic Java type, as well as list, set, and
 map complex fields, tightly controlled schema versioning, simple
 and composite indexes, and lifecycle and change notifications.  It
 is not Java-specific or explicitly object-oriented. The core API
-is provided via the http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/Database.html[Database] class.
+is provided via the http://permazen.github.io/permazen/site/apidocs/io/permazen/core/Database.html[Database] class.
 
 The *Java model* layer is a Java-centric, type safe, object-oriented persistence layer for
 Java applications. It sits on top of the core API layer
@@ -60,7 +60,7 @@ All data access is through user-supplied Java model classes.
 Database types and fields, as well as listener methods,
 are all inferred from a simple set of Java annotations.
 This layer also provides automatic incremental JSR 303 validation.
-The http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/Permazen.html[Permazen]
+The http://permazen.github.io/permazen/site/apidocs/io/permazen/Permazen.html[Permazen]
 class represents an instance of the top layer.
 
 This top layer is what Java programmers normally deal with. It's
@@ -88,7 +88,7 @@ declared by a Java interface, and then query the index for objects having
 any type that implements the interface.
 
 All core API fields have a strictly well-defined type, sort ordering,
-and serialized encoding as `byte[]` values (see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/encoding/Encoding.html[Encoding]).
+and serialized encoding as `byte[]` values (see http://permazen.github.io/permazen/site/apidocs/io/permazen/encoding/Encoding.html[Encoding]).
 Along with "atomic" field types, the core API includes support for a few special
 field types, including reference types (i.e., "pointers"), identifier
 list "enum" types, lock-free counter types. The core API also supports
@@ -133,7 +133,7 @@ API layer.
 
 The Java layer also does any necessary translation of core API
 values. For example, in the core API layer a "reference" is described by
-a 64-bit object identifier (see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/ObjId.html[ObjId]),
+a 64-bit object identifier (see http://permazen.github.io/permazen/site/apidocs/io/permazen/core/ObjId.html[ObjId]),
 whereas in the Java layer a reference is a Java model object.
 
 [[why-is-the-core-api-layer-java-layer-split-important]]
@@ -161,21 +161,21 @@ Fields and Types
 What simple types are supported?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-See http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/encoding/DefaultEncodingRegistry.html[DefaultEncodingRegistry] for the default set of simple field encodings.
+See http://permazen.github.io/permazen/site/apidocs/io/permazen/encoding/DefaultEncodingRegistry.html[DefaultEncodingRegistry] for the default set of simple field encodings.
 
 [[can-i-create-my-own-simple-types]]
 Can I create my own simple types?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Yes, by implementing the http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/encoding/Encoding.html[Encoding] interface.
+Yes, by implementing the http://permazen.github.io/permazen/site/apidocs/io/permazen/encoding/Encoding.html[Encoding] interface.
 
-Permazen supplies some helpful support classes. For example, if your simple type has a conversion to and from `String`, then you can subclass http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/encoding/StringConvertedEncoding.html[StringConvertedEncoding].
+Permazen supplies some helpful support classes. For example, if your simple type has a conversion to and from `String`, then you can subclass http://permazen.github.io/permazen/site/apidocs/io/permazen/encoding/StringConvertedEncoding.html[StringConvertedEncoding].
 
 [[how-are-enum-values-stored]]
 How are `Enum` values stored?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In the core API layer, `Enum` values are represented by http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/EnumValue.html[EnumValue]
+In the core API layer, `Enum` values are represented by http://permazen.github.io/permazen/site/apidocs/io/permazen/core/EnumValue.html[EnumValue]
 objects which serialize (usually) into a single byte. In the Permazen layer, they are represented by instances of
 the appropriate `Enum` Java model class.
 
@@ -189,7 +189,7 @@ By default, when an `Enum` changes during a schema change, if the identifier sti
 
 This is part of a more general mechanism for automatic conversion of
 field values when a field's type changes during a schema migration; see
-http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/PermazenField.html[@PermazenField.upgradeConversion()].
+http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/PermazenField.html[@PermazenField.upgradeConversion()].
 for details.
 
 For complete control, provide an
@@ -461,7 +461,7 @@ Permazen lets you think in more natural terms of sets, specifically
 etc.
 
 Permazen also provides efficient union, intersection, and difference
-implementations (see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/util/NavigableSets.html[NavigableSets]).
+implementations (see http://permazen.github.io/permazen/site/apidocs/io/permazen/util/NavigableSets.html[NavigableSets]).
 These operations provide the functionality of database joins.
 
 
@@ -496,11 +496,11 @@ What requirements must the key/value store satisfy?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The key/value store must support data access via the
-http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/KVStore.html[KVStore] interface:
+http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/KVStore.html[KVStore] interface:
 
 * Efficiently get, put, and remove keys
 * Efficiently find the next higher or lower key
-* Support transaction; see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/kv/KVDatabase.html[KVDatabase]
+* Support transaction; see http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/KVDatabase.html[KVDatabase]
 for details.
 
 [[what-keyvalue-databases-are-included]]
@@ -559,10 +559,10 @@ object ID's can be concatenated. Integral values are stored using an encoding th
 Configuration
 ~~~~~~~~~~~~~
 
-Use the http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/PermazenFactory.html[PermazenFactory]
+Use the http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenFactory.html[PermazenFactory]
 class to configure your Java model classes and your underlying key/value database, and you're good to go.
 
-See the http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/spring/package-summary.html[Spring package]
+See the http://permazen.github.io/permazen/site/apidocs/io/permazen/spring/package-summary.html[Spring package]
 for an example of configuring Permazen in a Spring application.
 
 [[schemas-and-versioning]]
@@ -623,7 +623,7 @@ If that's good enough for you, you don't need to do anything else.
 
 For simple fields whose type has changed (e.g., from `int` to `long`),
 you can configure whether they are automatically converted (default)
-or reset to their default values; see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/PermazenField.html[@PermazenField.upgradeConversion()].
+or reset to their default values; see http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/PermazenField.html[@PermazenField.upgradeConversion()].
 
 However, Permazen also gives you an opportunity to perform arbitrary schema
 change "fixup" logic if necessary, by invoking any `@OnVersionChange` methods
@@ -698,7 +698,7 @@ What happens if I change a `float` field to `String`, etc.?
 
 Under your control, Permazen can optionally perform some automatic
 conversions (e.g., from `float` to `String`, `Enum` values with the same
-identifier, etc.) for you. See http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/annotation/PermazenField.html[@PermazenField.upgradeConversion()]).
+identifier, etc.) for you. See http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/PermazenField.html[@PermazenField.upgradeConversion()]).
 
 If you need more control, you can do arbitrary conversions in an `@OnVersionChange` method.
 

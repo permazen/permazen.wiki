@@ -36,7 +36,7 @@ First, virtually every database technology that supports concurrent transactions
 
 Because these errors happen randomly depending on what other activity happens to be occurring, they are considered transient conditions, and the appropriate response is to simply start the transaction over from the beginning and retry.
 
-In Permazen, retryable errors appear as [`RetryTransactionException`](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/RetryTransactionException.html)'s. You can handle these manually yourself in a retry loop, or for Spring users, the [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/site/apidocs/index.html?org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
+In Permazen, retryable errors appear as [`RetryTransactionException`](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/RetryTransactionException.html)'s. You can handle these manually yourself in a retry loop, or for Spring users, the [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/site/apidocs/org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
 
 ```java
     @RetryTransaction

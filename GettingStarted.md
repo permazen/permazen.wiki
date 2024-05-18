@@ -120,11 +120,11 @@ In these cases, the user is expected to retry the transaction. This has a few of
     * In particular, any transaction that adds new data should be able to detect if the data has already been added
   * If a transaction has any side-effects, such as firing off an email or modifying in-memory object state, they should be performed in a transaction callback so they aren't accidentally duplicated
     * In Permazen, register a <a href="http://permazen.github.io/permazen/site/apidocs/io/permazen/core/Transaction.Callback.html"><code>Transaction.Callback</code></a> on the underlying core API transaction available via <a href="http://permazen.github.io/permazen/site/apidocs/io/permazen/core/Transaction.html"><code>PermazenTransaction.getCurrent().getTransaction()</code></a>
-    * If you're using Spring, you can use the <a href='http://docs.spring.io/spring/docs/current/javadoc-api/index.html?org/springframework/transaction/support/TransactionSynchronizationManager.html'><code>TransactionSynchronizationManager</code></a>
+    * If you're using Spring, you can use the <a href='https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/support/TransactionSynchronizationManager.html'><code>TransactionSynchronizationManager</code></a>
 
 In the case of `Permazen`, retryable exceptions from the underlying database are wrapped in `RetryTransactionException`; the Permazen Spring transaction manager converts this into a `PessimisticLockingFailureException`.
 
-For Spring users, the [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/site/apidocs/index.html?org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
+For Spring users, the [DellRoad Stuff](https://github.com/archiecobbs/dellroad-stuff/) library provides the [@RetryTransaction](http://archiecobbs.github.io/dellroad-stuff/site/apidocs/org/dellroad/stuff/spring/RetryTransaction.html) annotation that automatically retries transactions:
 
 ```java
     @RetryTransaction
