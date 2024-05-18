@@ -16,43 +16,9 @@ The key/value layer is completely independent of the higher layers. Instances mu
 
 See example below for how to use `PermazenFactory` to specify your key/value store, model classes, and other options.
 
-**Open some transactions and get to work!**
-
 ## Demonstration
 
-To see a simple Permazen database in action, download the Permazen distribution ZIP file:
-  1. Download and unzip [the demo ZIP file](http://search.maven.org/#search|ga|1|a%3Apermazen-demo)
-  1. Run `java -jar permazen-gui.jar` to start up the GUI on port 8080
-  1. Run `java -jar permazen-cli.jar` to start up the command line interface
-
-The distribution ZIP file includes a simple example database containing objects in the solar system. The Permazen command line interface (CLI) and automatic graphical user interface (GUI) tools will auto-detect the presence of the demonstration database in the current directory on startup when no other configuration is specified.
-
-The `demo-classes/` subdirectory contains the Java model classes used to create the example database. The database and GUI are entirely configured from the handful of annotations on these classes. Note that you are free to put these annotations anywhere in the type hierarchy (see for example <a href='http://permazen.github.io/permazen/site/apidocs/index.html?src-html/io/permazen/demo/Body.html'><code>Body.java</code></a> and <a href='http://permazen.github.io/permazen/site/apidocs/index.html?src-html/io/permazen/demo/AbstractBody.html'><code>AbstractBody.java</code></a>).
-
-The underlying key/value store for the demo database is an <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a> instance. `XMLKVDatabase` is a "toy" key/value store implementation that uses a simple flat XML file format for persisting the key/value pairs. That file is `demo-database.xml` and is included in the distribution.
-
-The database was originally loaded using the `load` command in the CLI, which reads files in "object XML" format (in this case, the file was `demo-objs.xml`, also included).
-
-To view the demo database in the auto-generated Vaadin GUI:
-
-```
-java -jar permazen-gui.jar
-```
-
-Then point a web browser to port 8080. If you already have something running on port 8080, add the `--port` flag. Use the `--help` flag to see other command line options.
-
-To view the demo database in the CLI:
-
-```
-java -jar permazen-cli.jar
-```
-
-Use the `help` command to see all commands and functions. In particular, the `eval` command evaluates any Java expression and is used for database queries. For example, to query for all Moon objects, enter `eval all(Moon)`.
-
-The `eval` command supports several extensions to Java syntax, including:
-  * Function invocations (the `all()` function used above is an example)
-  * Objects may be referred to by object ID literal with a leading at-sign, eg., `@fc02ac0000000001`
-  * Session variables have the form `$foo`; you can set them and use them later in other expressions
+**Under construction**
 
 ## Installation
 
@@ -65,60 +31,64 @@ Creating and configuring a Permazen database requires these steps:
   1. Gather your Java model classes
   1. Create a `Permazen` instance
 
-If you are using Spring you can do this all in XML using Permazen's `<permazen:permazen>` custom XML tag. Inside the `<permazen:permazen>` is a `<permazen:scan-classes>` tag, which works just like Spring's `<context:component-scan>`, except instead of scanning for classes annotated with `@Component`, etc., it scans for classes annotated with `@PermazenType`.
-
-Permazen also provides a Spring `TransactionManager` so you can do all the normal Spring things like `@Transactional`, transaction synchronizations, etc.
-
-Here's an example of a setup that uses an <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/simple/XMLKVDatabase.html'><code>XMLKVDatabase</code></a>:
-
-```xml
-<beans xmlns="http://www.springframework.org/schema/beans"
-  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xmlns:permazen="http://permazen.io/schema/spring/permazen"
-  xmlns:tx="http://www.springframework.org/schema/tx"
-  xmlns:p="http://www.springframework.org/schema/p"
-  xmlns:c="http://www.springframework.org/schema/c"
-  xsi:schemaLocation="
-    http://permazen.io/schema/spring/permazen
-      http://permazen.github.io/permazen/permazen-spring/src/main/resources/io/permazen/spring/permazen-1.0.xsd
-    http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
-    http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd">
-
-    <!-- Define the underlying key/value store -->
-    <bean id="kvstore" class="io.permazen.kv.simple.XMLKVDatabase" c:file="/tmp/permazen-data.xml"/>
-
-    <!-- Define the Permazen database on top of that -->
-    <permazen:permazen id="permazen" kvstore="kvstore" schema-version="-1">
-        <permazen:scan-classes base-package="com.example.myapp.model"/>
-    </permazen:permazen>
-
-    <!-- Create a Spring transaction manager -->
-    <bean id="transactionManager" class="io.permazen.spring.PermazenTransactionManager"
-      p:permazen-ref="permazen" p:allowNewSchema="true"/>
-
-    <!-- Enable @Transactional annotations -->
-    <tx:annotation-driven transaction-manager="transactionManager"/>
-</beans>
-```
-
-The [PermazenFactory](http://permazen.github.io/permazen/site/apidocs/io/permazen/PermazenFactory.html)
-class provides a way to configure Permazen in regular Java:
+Here's some sample code using Spring:
 
 ```java
-final Permazen jdb = new PermazenFactory()
-  .setDatabase(new Database(new XMLKVDatabase(new File("/tmp/permazen-data.xml"))))
-  .setSchemaVersion(-1)
-  .setModelClasses(MyClass1.class, MyClass2.class, ... )
-  .newPermazen();
+    @Bean
+    public KVDatabase kvDatabase() {
+        final AtomicArrayKVStore kv = new AtomicArrayKVStore();
+        kv.setDirectory(new File("/tmp/kv"));
+        final ArrayKVDatabase kvdb = new ArrayKVDatabase();
+        kvdb.setKVStore(kv);
+        return kvdb;
+    }
+
+    @Bean
+    public Database coreDatabase(KVDatabase kvdb) {
+        return new Database(kvdb);
+    }
+
+    @Bean
+    public Permazen permazen(Environment env, Database db) throws IOException {
+
+        // Scan for database model classes
+        final ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        final PermazenClassScanner scanner = new PermazenClassScanner(loader, true, env);
+        final Set<Class<?>> modelClasses = scanner.scanForClasses("com.example.dbmodel")
+          .stream()
+          .map(className -> {
+            try {
+                return Class.forName(className, false, loader);
+            } catch (ClassNotFoundException e) {
+                throw new RuntimeException(e);
+            }
+          })
+          .collect(Collectors.toSet());
+
+        // Create database
+        return PermazenConfig.builder()
+          .modelClasses(modelClasses)
+          .database(db)
+          .build()
+          .newPermazen();
+    }
+
+    @Bean
+    public PermazenTransactionManager transactionManager(Permazen permazen) {
+        final PermazenTransactionManager transactionManager = new PermazenTransactionManager();
+        transactionManager.setPermazen(permazen);
+        AnnotationTransactionAspect.aspectOf().setTransactionManager(transactionManager);   // set default tx manaager
+        return transactionManager;
+    }
 ```
 
 ## Creating Transactions
 
-Once you have a `Permazen` instance, you can create and commit transactions:
+Once you have a `Permazen` instance, you can create and commit transactions manually:
 
 ```java
-    final PermazenTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
-    PermazenTransaction.setCurrent(jtx);
+    final PermazenTransaction ptx = pdb.createTransaction(true, ValidationMode.AUTOMATIC);
+    PermazenTransaction.setCurrent(ptx);
     try {
         // Do work here ...
         tx.commit();
@@ -181,11 +151,12 @@ import java.util.stream.Stream;
  
 import io.permazen.PermazenObject;
 import io.permazen.Permazen;
-import io.permazen.PermazenFactory;
+import io.permazen.PermazenConfig;
 import io.permazen.PermazenTransaction;
 import io.permazen.ValidationMode;
 import io.permazen.annotation.PermazenType;
 import io.permazen.annotation.PermazenField;
+import io.permazen.annotation.ReferencePath;
 import io.permazen.core.Database;
 import io.permazen.kv.RetryTransactionException;
 import io.permazen.kv.simple.XMLKVDatabase;
@@ -199,14 +170,14 @@ public class PermazenExample {
         kvdb.start();
         
         // Create core API and Permazen databases on top of it
-        final Permazen jdb = new PermazenFactory()
-          .setDatabase(new Database(kvdb))
-          .setSchemaVersion(-1)
-          .setModelClasses(Person.class)
+        final Permazen pdb = PermazenConfig.builder()
+          .modelClasses(Person.class)
+          .database(new Database(kvdb))
+          .build()
           .newPermazen();
         
         // Write to database
-        doInTransaction(jdb, () -> {
+        doInTransaction(pdb, () -> {
             
             System.out.println("\n*** Writing database...");
             
@@ -232,7 +203,7 @@ public class PermazenExample {
         });
         
         // Read from database
-        doInTransaction(jdb, () -> {
+        doInTransaction(pdb, () -> {
             
             System.out.println("\n*** Showing all people...");
             Person.getAll().forEach(System.out::println);
@@ -249,21 +220,21 @@ public class PermazenExample {
         kvdb.stop();
     }
     
-    public static void doInTransaction(Permazen jdb, Runnable action) {
+    public static void doInTransaction(Permazen pdb, Runnable action) {
         int numTries = 0;
         while (true) {
-            final PermazenTransaction jtx = jdb.createTransaction(true, ValidationMode.AUTOMATIC);
-            PermazenTransaction.setCurrent(jtx);
+            final PermazenTransaction ptx = pdb.createTransaction(ValidationMode.AUTOMATIC);
+            PermazenTransaction.setCurrent(ptx);
             try {
                 action.run();
-                jtx.commit();
+                ptx.commit();
                 return;
             } catch (RetryTransactionException e) {
                 if (numTries++ == 3)
                     throw e;
                 continue;
             } finally {
-                jtx.rollback();
+                ptx.rollback();
                 PermazenTransaction.setCurrent(null);
             }
         }
@@ -287,13 +258,12 @@ public class PermazenExample {
         public abstract NavigableSet<Person> getFriends();
         
         // Inverse of friends
-        public NavigableSet<Person> getFriendsToMe() {
-            return this.findReferring(Person.class, "friends.element");
-        }
+        @ReferencePath("<-Person.friends")
+        public abstract NavigableSet<Person> getFriendsToMe();
         
         // Query index on "age" field
         public NavigableMap<Integer, NavigableSet<Person>> queryByAge() {
-            return this.getTransaction().queryIndex(Person.class, "age", Integer.class).asMap();
+            return this.getPermazenTransaction().querySimpleIndex(Person.class, "age", Integer.class).asMap();
         }
         
         // Get everyone older than me
@@ -335,42 +305,31 @@ public class PermazenExample {
 
 and sample output:
 ```
-INFO: file `permazen-data.xml' not found and no initial content is configured; creating new, empty database
+INFO: file "permazen-data.xml" not found and no initial content is configured; creating new, empty database
 
 *** Writing database...
 
 *** Showing all people...
-Person (id fcc57255a32df6b7)
-  Name: Fred
-  Age: 25
-  ->Friends of Fred: Sally Joe
-  <-Friends with Fred: Sally
-Person (id fcc57255e47ea083)
-  Name: Sally
-  Age: 45
-  ->Friends of Sally: Fred
-  <-Friends with Sally: Fred Joe
-Person (id fcc572ee14715ff0)
+Person (id 013af04ec6293991)
   Name: Joe
   Age: 35
   ->Friends of Joe: Sally
   <-Friends with Joe: Fred
-
-*** Showing people older than Joe...
-Person (id fcc57255e47ea083)
+Person (id 0173254f79ee558b)
+  Name: Fred
+  Age: 25
+  ->Friends of Fred: Joe Sally
+  <-Friends with Fred: Sally
+Person (id 01ca280d90c954ac)
   Name: Sally
   Age: 45
   ->Friends of Sally: Fred
-  <-Friends with Sally: Fred Joe
-```
+  <-Friends with Sally: Joe Fred
 
-To use [RocksDB](http://permazen.github.io/permazen/site/apidocs/io/permazen/kv/rocksdb/RocksDBKVDatabase.html) as the key/value store, replace the first line of the `main()` method above with:
-
-```java
-    final RocksDBAtomicKVStore kvstore = new RocksDBAtomicKVStore();
-    kvstore.setDirectory("/tmp/test");
-    final RocksDBKVDatabase rocksdb = new RocksDBKVDatabase();
-    rocksdb.setKVStore(kvstore);
-    rocksdb.start();
-    final Database coreDb = new Database(rocksdb);
+*** Showing people older than Joe...
+Person (id 01ca280d90c954ac)
+  Name: Sally
+  Age: 45
+  ->Friends of Sally: Fred
+  <-Friends with Sally: Joe Fred
 ```

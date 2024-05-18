@@ -93,7 +93,7 @@ public interface HasName {
 
         // This is how you view an indexed field
         final NavigableMap<String, NavigableSet<T>> idx = PermazenTransaction.getCurrent()
-          .queryIndex(type, "name", String.class).asMap();
+          .querySimpleIndex(type, "name", String.class).asMap();
 
         // Query the index for objects with the given name, if any
         final NavigableSet<T> objs = idx.get(name);
@@ -116,11 +116,8 @@ public abstract class Account implements HasName {
     /**
      * Get all users associated with this account.
      */
-    public NavigableSet<User> getUsers() {
-        final NavigableSet<User> users = this.getTransaction().queryIndex(
-          User.class, "account", Account.class).asMap().get(this);
-        return users != null ? users : Collections.emptyNavigableSet();
-    }
+    @ReferencePath("<-User.account")
+    public abstract NavigableSet<User> getUsers();
 
     /**
      * Get the total balance of all accounts.
@@ -160,7 +157,7 @@ public abstract class User implements HasName {
      */
     public static User getByUsername(String username) {
         try {
-            return PermazenTransaction.getCurrent().queryIndex(User.class,
+            return PermazenTransaction.getCurrent().querySimpleIndex(User.class,
               "username", String.class).asMap().get(username).first();
         } catch (NoSuchElementException e) {
             return null;        // not found
@@ -175,7 +172,7 @@ public abstract class User implements HasName {
      *  sorted in reverse order by username
      */
     public static Stream<User> getByUsernamePrefix(String prefix) {
-        return PermazenTransaction.getCurrent().queryIndex(User.class, "username",
+        return PermazenTransaction.getCurrent().querySimpleIndex(User.class, "username",
           String.class).asMap().subMap(prefix, true, prefix + '\u0000', false)
           .descendingMap().values().stream().flatMap(NavigableSet::stream);
     }
@@ -223,7 +220,7 @@ Simple fields with **array type** up to 255 dimensions are also supported. Array
 
 Simple fields also include **reference** fields, which are fields that refer to other database model objects.
 
-You can also define your own simple type by providing a class annotated with <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/JFieldType.html'><code>@JFieldType</code></a> that implements the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/core/FieldType.html'><code>FieldType</code></a> interface.
+You can define your own simple types by implementing the <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/encoding/Encoding.html'><code>Encoding</code></a> interface.
 
 #### Complex Fields
 
@@ -263,7 +260,7 @@ You can also manage transactions yourself, creating them via `Permazen.createTra
 
 All state associated with Permazen objects lives in the `PermazenTransaction`; the model objects themselves are essentially stateless. When you access a field of a model object, you are implicitly pulling that field's value from the `PermazenTransaction` associated with the object. Each transaction has its own pool of representative Java objects.
 
-If you try to access a `Person` object in a transaction after that `Person` has been deleted, you get a `DeletedObjectException`. You can check for this condition via `PermazenObject.exists()`, and (if need be) recreate the object (with all fields reset) via `PermazenObject.recreate()`.
+If you try to access a `Person` object in a transaction after that `Person` has been deleted, you get a `DeletedObjectException`. You can check for this condition via `PermazenObject.exists()`.
 
 ### Finding Objects
 
@@ -291,13 +288,13 @@ All objects have an internal 64-bit object ID which is represented by the <a hre
 
 ```java
     public static Person find(ObjId id) {
-        return PermazenTransaction.getCurrent().getJObject(id, Person.class);
+        return PermazenTransaction.getCurrent().get(id, Person.class);
     }
 ```
 
-The `getJObject()` method simply returns a `Person` object with the specified object ID without checking whether the `Person` actually exists in the transaction; use `exists()` for that.
+The `get()` method simply returns a `Person` object with the specified object ID without checking whether the `Person` actually exists in the transaction; use `exists()` for that.
 
-To query by index, use `PermazenTransaction.queryIndex()`, specifying the type of value you're looking for (this may be narrower that what is actually indexed), and the name and type of the indexed field:
+To query by index, use `PermazenTransaction.querySimpleIndex()`, specifying the type of value you're looking for (this may be narrower that what is actually indexed), and the name and type of the indexed field:
 
 ```java
     @PermazenField(indexed = true)
@@ -306,7 +303,7 @@ To query by index, use `PermazenTransaction.queryIndex()`, specifying the type o
 
     public static NavigableSet<Person> findByLastName(String lastName) {
         final NavigableSet<Person> peopleWithName
-          = PermazenTransaction.queryIndex(Person.class, "lastName", String.class).asMap().get(lastName);
+          = PermazenTransaction.querySimpleIndex(Person.class, "lastName", String.class).asMap().get(lastName);
         return peopleWithName != null ? peopleWithName : Collections.emptyNavigableSet();
     }
 ```
@@ -319,7 +316,7 @@ For primitive field types, use the wrapper type:
     public abstract void setAge(int age);
 
     public static Stream<Person> findOlderThan(int age) {
-        return PermazenTransaction.queryIndex(Person.class, "age", Integer.class).asMap()
+        return PermazenTransaction.querySimpleIndex(Person.class, "age", Integer.class).asMap()
           .tailMap(age, false).values().stream().flatMap(NavigableSet::stream);
     }
 ```
@@ -358,17 +355,16 @@ First we consider the situation where an object is deleted, but that object stil
 In Permazen, every reference field is configured with a <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/core/DeleteAction.html'><code>DeleteAction</code></a> to be taken when the referred-to object is deleted. There are four choices:
 
   * `EXCEPTION` - Disallow deletion of such an object; instead, throw `ReferencedObjectException`. This is the default value.
-  * `UNREFERENCE` - Set the reference to null (in the case of simple reference fields) or remove the corresponding collection element (in the case of sets, lists, and maps).
   * `DELETE` - Delete the referring object, repeating recursively as necessary. Cycles in the reference graph are handled correctly.
+  * `NULLIFY` - Set the reference to null.
+  * `REMOVE` - Remove the corresponding collection element (complex sub-fields only).
   * `NOTHING` - Do nothing, leaving a dangling reference; attempts to dereference the deleted object will throw a `DeletedObjectException`.
-
-Note the subtle difference between SQL's `ON DELETE SET NULL` and `DeleteAction.UNREFERENCE`. For simple fields they work the same, but for collection fields, the reference is _removed_ from the collection rather than being set to null.
 
 To be be guaranteed to never see any `DeletedObjectException`s, you can do the following:
   1. Avoid configuring reference fields with `DeleteAction.NOTHING`
   1. Always check `exists()` before using Java model objects acquired directly by object ID
 
-The second requirement is inherent in the nature of persistence programming, because there is always the possibility of an object disappearing between transactions due to some other thread deleting it.
+The second requirement is inherent in the nature of persistence programming, because there is always the possibility of an object disappearing between transactions due to some intervening transaction deleting it.
 
 #### Delete Cascade
 
@@ -403,7 +399,7 @@ Of course this is the perfect situation for an **index** on the `age` field. Her
     public abstract void setAge(int age);
 
     public boolean existsPersonOfAge(int age) {
-        return PermazenTransaction.getCurrent().queryIndex(
+        return PermazenTransaction.getCurrent().querySimpleIndex(
           Person.class, "age", Integer.class).asMap().containsKey(age);
     }
 ```
@@ -416,7 +412,7 @@ Permazen simple indexes implement the <a href='http://permazen.github.io/permaze
 
 ```java
     public static NavigableMap<Integer, NavigableSet<Person>> queryPersonAges() {
-        return PermazenTransaction.getCurrent().queryIndex(Person.class,
+        return PermazenTransaction.getCurrent().querySimpleIndex(Person.class,
           "age", Integer.class).asMap();
     }
 ```
@@ -425,7 +421,7 @@ Permazen simple indexes implement the <a href='http://permazen.github.io/permaze
 
 ```java
     public static NavigableSet<Tuple2<Integer, Person>> queryPersonAges() {
-        return PermazenTransaction.getCurrent().queryIndex(Person.class,
+        return PermazenTransaction.getCurrent().querySimpleIndex(Person.class,
           "age", Integer.class).asSet();
     }
 ```
@@ -436,7 +432,7 @@ For example, if `HappyPerson extends Person` and you only want to find happy peo
 
 ```java
     public static NavigableMap<Integer, NavigableSet<HappyPerson>> queryHappyPersonAges() {
-        return PermazenTransaction.getCurrent().queryIndex(HappyPerson.class,
+        return PermazenTransaction.getCurrent().querySimpleIndex(HappyPerson.class,
           "age", Integer.class).asMap();
     }
 ```
@@ -445,7 +441,7 @@ Or, suppose your schema has evolved over time and the old superclass `Mammal` wh
 
 ```java
     public static NavigableMap<Integer, NavigableSet<PermazenObject>> queryObjectAges() {
-        return PermazenTransaction.getCurrent().queryIndex(PermazenObject.class,
+        return PermazenTransaction.getCurrent().querySimpleIndex(PermazenObject.class,
           "age", Integer.class).asMap();
     }
 ```
@@ -495,25 +491,25 @@ public abstract class Student implements PermazenObject {
 
     // Map classes to students in the class
     public static NavigableMap<LectureClass, NavigableSet<Student>> queryStudentsByLectureClass() {
-        return PermazenTransaction.getCurrent().queryIndex(
-          Student.class, "lectureClasses.element", LectureClass.class).asMap();
+        return PermazenTransaction.getCurrent().querySimpleIndex(
+          Student.class, "lectureClasses", LectureClass.class).asMap();
     }
 
     // Map teacher to students that rank the teacher
     public static NavigableMap<Teacher, Student> queryStudentsRankings() {
-        return PermazenTransaction.getCurrent().queryIndex(
-          Student.class, "teacherRankings.element", Teacher.class).asMap();
+        return PermazenTransaction.getCurrent().querySimpleIndex(
+          Student.class, "teacherRankings", Teacher.class).asMap();
     }
 
     // Map tests to students who have taken the test
     public static NavigableMap<Test, NavigableSet<Student>> queryStudentsByTest() {
-        return PermazenTransaction.getCurrent().queryIndex(
+        return PermazenTransaction.getCurrent().querySimpleIndex(
           Student.class, "testScores.key", Test.class).asMap();
     }
 
     // Map tests scores to the students who got that score on some test
     public static NavigableMap<Float, NavigableSet<Student>> queryStudentsByTestScore() {
-        return PermazenTransaction.getCurrent().queryIndex(
+        return PermazenTransaction.getCurrent().querySimpleIndex(
           Student.class, "testScores.value", Float.class).asMap();
     }
 }
@@ -537,15 +533,15 @@ public abstract class Account implements PermazenObject {
 
     // Get all users with this account
     public NavigableSet<User> getUsers() {
-        return this.getTransaction().queryIndex(
+        return this.getTransaction().querySimpleIndex(
           User.class, "account", Account.class).asMap().get(this);
     }
 }
 ```
 
-Contrast with JPA, where it's possible for e.g., `parent.getChildren()` and `child.getParent()` to get out of sync.
+Contrast with JPA, where it's possible for e.g., `parent.getChildren()` and `child.getParent()` to get out of sync. In Permazen, indexes are always up-to-date, reflecting the current transaction state.
 
-In Permazen, indexes are always up-to-date, reflecting the current transaction state.
+The <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/ReferencePath.html'><code>@ReferencePath</code></a>, annotation automates index queries using reference fields.
 
 #### Composite Indexes
 
@@ -602,7 +598,7 @@ public abstract class Student implements PermazenObject {
     // Map teacher to students that rank the teacher AND the coresponding rank(s)
     public static Index2<Teacher, Student, Integer> queryStudentsRankings() {
         return PermazenTransaction.getCurrent().queryListElementIndex(     // instead of querySimpleField()
-          Student.class, "teacherRankings.element", Teacher.class);
+          Student.class, "teacherRankings", Teacher.class);
     }
 
     // Map tests scores to the students who got that score on some test AND the test(s)
@@ -649,13 +645,13 @@ Reasoning about sets and operations like intersection, union, and difference is 
 
 ### Reference Paths
 
-In Permazen reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming where you can only follow a reference in the forward direction, we can efficiently go in either direction. Use normal Java dereferencing for the forward direction, and `queryIndex()` for the inverse direction:
+In Permazen reference fields, including sub-fields of a collection field, are always indexed. Therefore, unlike in normal Java programming where you can only follow a reference in the forward direction, we can efficiently go in either direction. Use normal Java dereferencing for the forward direction, and `querySimpleIndex()` for the inverse direction:
 
 ```java
     // Who considers me a friend?
     public Set<Person> whoConsidersMeAFriend() {
-        return this.getTransaction().queryIndex(
-          Person.class, "friends.element", Person.class).get(this);
+        return this.getTransaction().querySimpleIndex(
+          Person.class, "friends", Person.class).get(this);
     }
 ```
 
@@ -666,7 +662,7 @@ Permazen defines a **reference path** as a sequence of steps through reference f
     public Set<Person> whoConsidersAnyOfMyFriendsAFriendOfAFriend() {
         final PermazenTransaction jtx = this.getTransaction();
         final ReferencePath path = jtx.getPermazen().parseReferencePath(
-          Person.class, "friend.element.friend.element", false);
+          Person.class, "friend->friend", false);
         return jtx.invertReferencePath(path, this.getFriends());
     }
 ```
@@ -710,25 +706,6 @@ Underneath the covers, every Permazen model class, field, and composite index ha
 In other words, storage IDs provide a level of indirection between your Java code and database identity, allowing your Java code to change more freely while also providing a flexible, controlled and well-defined way to update database contents (if necessary) when the schema does change. See [Schema Management](#schema-management) for more info on schema updates.
 
 Unless you specify them explicitly, Permazen will auto-generate storage ID's for you by hashing the name of the class, field, or composite index. So you normally do not need to bother with storage ID's.
-
-For classes and fields, the Permazen name defaults to the class's simple name or the field's Java bean property name. Therefore, by default, changing a class or getter method name will result in a schema change.
-
-The way that storage ID's are encoded requires fewer bytes for smaller values. Values up to 250 only require one byte; values up to 506 only require two bytes, values up to 65,786 only require three bytes, etc. The default auto-generation of storage ID's results in values that encode in three bytes, i.e., in the range 507-65786. To save a few bytes, you can assign storage ID's explicitly if you want to:
-
-```java
-@PermazenType(storageId = 100)
-public abstract class Person implements PermazenObject {
-
-    // My age
-    @PermazenField(storageId = 101)
-    public abstract int getAge();
-    public abstract void setAge(int age);
-
-    // My friends
-    @PermazenSetField(storageId = 102, element = @PermazenField(storageId = 103))
-    public abstract Set<Person> getFriends();
-}
-```
 
 ## Indexing and Detecting Changes
 
@@ -787,7 +764,7 @@ We keep all the code to maintain our custom "friends' average age" index in one 
   protected abstract void setFriendsAgeSum(long ageSum);
 
   // Notify me when any of my friend's ages changes
-  @OnChange("friends.element.age")
+  @OnChange(path = "friends", value = "age")
   private boolean onFriendAgeChange(SimpleFieldChange<Person, Integer> change) {
       this.setFriendsAgeSum(this.getFriendsAgeSum() - change.getOldValue() + change.getNewValue());
   }
@@ -868,68 +845,33 @@ This support has several aspects.
 
 ### Schema Tracking
 
-Permazen databases have an explicit notion of a **schema** as well as schema **version numbers**, and you must explicitly tell Permazen what schema version number you are using before you can do anything with a database. If the schema you are intending to use conflicts with what's recorded in the database, you will get an error. Permazen simply won't let you inadvertently read or write data in an incompatible way.
+Permazen databases have an explicit notion of a **schema**. Each schema version has a unique **schema ID**, which is a hash over the data model. A schema model consists of a set of object types, the fields in those object types, and any associated composite indexes.
 
-A schema is defined as a set of object types, the fields in those object types, and any associated composite indexes. Each object type, field, and composite index is identified by its unique storage ID. Therefore, changes only to the names of things do not require a schema change.
+Schemas are represented by <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
 
-Internally, schemas are represented by <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/schema/SchemaModel.html'><code>SchemaModel</code></a> objects. This object type has an XML representation which is used to serialize the schema into the database. Normally, you don't need to mess with `SchemaModel`s - they are generated for you from your annotated classes and handled automatically. But methods exist to allow you to access and introspect the current and all previously recorded database schemas if necessary.
-
-Permazen allows arbitrary changes between schema versions, with one exception: a field cannot change types between two schema versions and also be indexed in both of those schema versions.
-
-Permazen allows field storage ID's to be reused in different object types. This facilitates moving fields around in the Java type hierarchy. For example, if a schema change refactors the `Vehicle` class, replacing it with `Car` and `Truck` classes, then an existing `licensePlate` field could be copied into both `Car` and `Truck` without change -- or simply put into a common `Vehicle` abstract superclass. Then, for example, an index on the `licensePlate` field would contain both `Car`s and `Truck`s.
-
-### Schema Verification
-
-Within each Permazen database is recorded the version and associated `SchemaModel` of every schema version used by any object in the database. When a Permazen database is initialized, a schema and schema vesion number is generated from your annotated classes, and the first thing that occurs in each new transaction is a (quick) verification that the generated schema matches what's recorded under that version number in the database.
-
-If there is a mismatch, an `InvalidSchemaException` exception is thrown. If the database has no record of that schema version, and you have configured Permazen to allow recording new schemas, it will write the new schema into the database and proceed normally. If Permazen is configured to not allow recording new schemas, an exception is thrown (more on when to enable this setting below).
+Permazen allows arbitrary changes between schema versions an can keep track of multiple schemas versions existing in the same database.
 
 ### Object Versions
 
-In addition to tracking the schemas, Permazen also records with each object the version of the schema according to which the object was written. This tells us what fields are part of that particular object.
+In addition to tracking the schemas, Permazen also records with each object the schema according to which the object is encoded. This tells us what fields are part of that particular object.
 
 So now imagine two different application servers talking to the same database, but using two different schema versions. If they are both creating objects, then the database might contain objects of the same object type but having different versions and therefore containing different fields.
 
 Here is what happens when an object with version X is read by the application server using schema version Y:
 
-  1. The object is automatically upgraded (or downgraded) from schema version X to schema version Y:
+  1. The object is automatically migraged from schema version X to schema version Y:
      - Newly removed fields are removed (pending step #2)
      - Newly added fields are added and initialized to their default values
      - Any associated indexes are updated as necessary
   1. For simple fields that have changed type, the configured <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/PermazenField.html'><code>@PermazenField.upgradeConversion()</code></a> policies are applied.
-  1. Any <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with some or all of these parameters:
-     - The old schema version
-     - The new schema version
-     - Either a `Map<String, Object>` containing all of the old field values indexed by name, or a `Map<Integer, Object>` containing all of the old field values indexed by storage ID (depending on the method's declared parameters)
+  1. Any <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/annotation/OnVersionChange.html'><code>@OnVersionChange</code></a>-annotated methods in the affected object are invoked, with these parameters:
+     - The old schema ID
+     - The new schema ID
+     - A `Map<String, Object>` containing all of the old field values indexed by name
 
-So the `@OnVersionChange` notification allows the object to handle the upgrade in a controlled manner. For example, suppose your application is at release 1.0 and uses schema version #1 which has this field containing a `Person`'s name in the form _Last, First_:
+So the `@OnVersionChange` notification allows the object to handle the upgrade in a controlled manner.
 
-```java
-public abstract String getName();
-public abstract void setName(String name);
-```
-
-But in application release 2.0 you decided you needed separate last and first names, so you create schema version #2, replacing the `name` field with `lastName` and `firstName` fields. Then your release 2.0 code, with a new method to handle the schema change, might look like this:
-
-```java
-public abstract String getLastName();
-public abstract void setLastName(String lastName);
-
-public abstract String getFirstName();
-public abstract void setFirstName(String firstName);
-
-@OnVersionChange(oldVersion = 1, newVersion = 2)
-private void splitNameField(Map<String, Object> oldValues) {
-    final String name = (String)oldValues.get("name");
-    final int comma = name.indexOf(',');
-    this.setLastName(name.substring(0, comma).trim());
-    this.setFirstName(name.substring(comma + 1).trim());
-}
-```
-
-The `splitNameField()` method will be invoked when the `Person` object is upgraded, which happens just prior to the first field access. It ensures that the field is forward-migrated properly, and none of your other release 2.0 code will ever need to know anything about prior schema versions.
-
-In practice, it's usually simplest to completely ignore schema version numbers - by default, Permazen will auto-generate them for you by hashing the schema - and in your schema migration logic, just use the presence or absence of fields in `oldValues` to determine what migration work needs to be done:
+In practice, it's usually simplest to completely ignore schema ID's. In your schema migration logic, just use the presence or absence of fields in `oldValues` to determine what migration work needs to be done:
 
 ```java
 @OnVersionChange
@@ -948,7 +890,7 @@ private void applySchemaChanges(Map<String, Object> oldValues) {
 }
 ```
 
-Object versions are themselves indexed; you can access this index via `PermazenTransaction.queryVersion()`. This makes it easy to implement a one time process that proactively visits every object that needs to be upgraded.
+Objects are themselves indexed by schema; you can access this index via `PermazenTransaction.querySchemaIndex()`. This makes it easy to implement a one time process that proactively visits every object that needs to be upgraded.
 
 ### Schema Migration
 
@@ -956,32 +898,7 @@ The astue reader may notice that in a "no downtime" world, even adding the above
 
 The combination of multiple nodes, no application downtime, and incremental upgrades involving incompatible schemas makes things tricky indeed.
 
-The answer is a multi-step migration process. First, create an intermediate software release 1.5 containing the downward migration `@OnVersionChange` handler:
-
-```java
-public abstract String getName();
-public abstract void setName(String name);
-
-@OnVersionChange(oldVersion = 2, newVersion = 1)
-private void joinNameField(Map<String, Object> oldValues) {
-    this.setName(oldValues.get("lastName") + ", " + oldValues.get("firstName"));
-}
-```
-
-This new intermediate release 1.5 of your software still uses the original schema version #1, but it is now prepared to handle a schema version #2 object if it encounters one. Again, this handling is contained entirely in the data object.
-
-Now your upgrade rolls out in two phases:
-
-  1. Upgrade all machines from version 1.0 to 1.5
-  1. Upgrade all machines from version 1.5 to 2.0
-
-During phase 1, all objects stay at schema version #1. During phase 2, objects are upgraded and downgraded as necessary as different servers access them. Once phase 2 is complete, all future object accesses will use schema version #2, upgrading old version #1 objects on demand over time. Or, you can run a one-time scan that upgrades objects using `PermazenObject.upgrade()`.
-
-Voilà - an incremental, multi-node rolling application upgrade across releases using incompatible schema versions and with no downtime.
-
-Note that release 2.0 of your software will need to configure Permazen to allow the addition of new schemas. Once phase 2 is complete, this setting can be turned back off.
-
-The Permazen CLI utility allows you to inspect all schema versions recorded in a database. You can also remove any obsolete schemas when there are no more remaining objects with that version.
+The answer is a multi-step migration process. First, create an intermediate software release 1.5 that understands both schema versions and can migrate in either direction. Then roll out the 1.5 upgrade to all machines. Finally, remove the backward migration logic in 2.0 and roll it out.
 
 ## Validation
 
@@ -1053,12 +970,12 @@ public abstract class User implements PermazenObject {
 
 #### Excluded Values
 
-Often there is a special value or two that you want to exclude from a uniqueness constraint, for example null values, or a value of zero. Permazen gives you complete flexibility using the `uniqueExclude()` property.
+Often there is a special value or two that you want to exclude from a uniqueness constraint, for example null values, or a value of zero. Permazen gives you complete flexibility using the `uniqueExcludes()` property.
 
 For example:
 
 ```java
-@PermazenField(indexed = true, unique = true, uniqueExclude = { "NaN", "Infinity", "-Infinity" })
+@PermazenField(indexed = true, unique = true, uniqueExcludes = @Values({ "Infinity", "-Infinity", "NaN" }))
 public abstract float getPriority();
 public abstract void setPriority(float priority);
 ```
@@ -1075,111 +992,17 @@ Permazen includes a command line interface (CLI) program just like most database
 
 The Permazen CLI has these features:
 * Database maintenance commands
- * Schema inspection and management
- * XML import/export
+* Schema inspection and management
+* XML import/export
 * Include your own custom CLI commands, defined by annotated classes on the classpath
 * Command line history searching and editing (provided via <a href='https://github.com/jline/jline2'>JLine</a>)
-* Pervasive tab-completion, supported by all internal parsers
-* Java expression parser/evaluator
- * Use regular Java expressions for database queries and changes
- * Supports Java 8 lambdas and method references
- * Built-in parse customizations, such as object ID literals
- * Extended expression syntax with built-in functions such as `concat()`, etc.
- * Include your own custom functions, defined by annotated classes on the classpath
+* JShell integration
 
-Here's a few examples of using the CLI to query into the provided demo database (you can view the model classes <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/demo/package-summary.html'>here</a>). Lines are wrapped for clarity.
-
-First, we count how many planets there are and then show them sorted by mass:
-```
-permazen: automatically configuring demo database using the following flags:
-  --xml demo-database.xml --classpath demo-classes --model-pkg io.permazen.demo
-Welcome to Permazen. You are in PERMAZEN mode. Type `help' for help.
-
-Permazen> import io.permazen.demo.*      # works the same as Java's import statement
-Permazen> import java.util.*
-Permazen> eval all(Planet.class).size()    # count how many planets there are
-9
-Permazen> eval queryIndex(                 # show all planets sorted by mass
-    Planet.class, "mass", Float.class).asMap()
-    .values().stream().flatMap(Collection::stream)
-    .forEach(p -> print(String.format("Name: %-10s Mass: %.0f", p.name, p.mass)))
-Name: Pluto      Mass: 13099999664401168000000
-Name: Mercury    Mass: 330000001687677400000000
-Name: Mars       Mass: 642000016384680500000000
-Name: Venus      Mass: 4869999810916809000000000
-Name: Earth      Mass: 5969999912619192000000000
-Name: Uranus     Mass: 86800001317335690000000000
-Name: Neptune    Mass: 101999998530235880000000000
-Name: Saturn     Mass: 568000005560064000000000000
-Name: Jupiter    Mass: 1897999959991329600000000000
-```
-
-You can see the use of the built-in top-level functions `all()`, `queryIndex()`, and `print()`. You can add your own custom functions using <a href='http://permazen.github.io/permazen/site/apidocs/io/permazen/parse/fun/Function.html'><code>@Function</code></a>-annotated classes from the classpath.
-
-Now let's set a few variables for some planets we are interested in:
-
-```
-Permazen> eval $earth = all(Planet.class).stream()
-    .filter(p -> p.name.equals("Earth")).findAny().get()
-io.permazen.demo.Planet$$Permazen@364ee37d
-Permazen> eval $earth.mass
-5.97E24
-Permazen> eval $jupiter = all(Planet.class).stream()
-    .filter(p -> p.name.equals("Jupiter")).findAny().get()
-io.permazen.demo.Planet$$Permazen@4cd452db
-```
-
-Note Java bean properties can be accessed using dot-property notation. Let's show Jupiter's moons:
-
-```
-Permazen> eval $jupiter.satellites
-[io.permazen.demo.Moon$$Permazen@3963a1b8, io.permazen.demo.Moon$$Permazen@3c0e5477, ...
-```
-
-Instead of their `toString()` values, let's show their names:
-
-```
-Permazen> import java.util.stream.*
-Permazen> eval $jupiter.satellites.stream().map(Planet::getName).collect(Collectors.toList())
-[Io, Europa, Ganymede, Callisto]
-```
-
-You can use the built-in command `transform` for the same effect:
-
-```
-Permazen> eval transform($jupiter.satellites, $s, $s.name)
-[Io, Europa, Ganymede, Callisto]
-```
-
-The CLI extends regular Java operators with additional smarts. For example, the `&` operator, when applied to two `Set`s, will intersect them. For example, to find all moons of Jupiter above a certain mass:
-
-```
-Permazen> eval $jupiter_moons = $jupiter.satellites
-    .stream().map(Moon::getName).collect(Collectors.toSet())
-[Io, Europa, Callisto, Ganymede]
-Permazen> eval $heavy_objects = queryIndex(Object.class, "mass", Float.class)
-    .asMap().tailMap(1e23f).values()
-    .stream().flatMap(Collection::stream)
-    .map(Body::getName).collect(Collectors.toSet())
-[Earth, Mars, Neptune, Jupiter, Saturn, Venus, Uranus, Callisto, Titan, Mercury, Sun, Ganymede]
-Permazen> eval $jupiter_moons & $heavy_objects
-[Callisto, Ganymede]
-```
-
-Objects can be referred to using object ID literals, which have the form `@` followed by 16 hex digits:
-
-```
-Permazen> eval $jupiter.objId
-fc21bf0000000005
-Permazen> eval @fc21bf0000000005.name
-Jupiter
-```
+**[Under Construction]**
 
 ## Vaadin GUI
 
-Permazen also includes a Vaadin-based graphical user interface (GUI). It provides a way to view and edit objects in a Permazen database, as well as perform queries using the same Java syntax supported by the CLI.
-
-The GUI is entirely auto-generated from your Java model classes.
+**[Under Construction]**
 
 ## Core Database Layer
 
@@ -1191,40 +1014,35 @@ The core API layer has its own notion of schema, objects, data types, references
 
 The core database layer has the following notions:
 * **Schema**
- * Has a **version number** (positive integer)
- * Includes a collection of **object types**
+  * Has a **Schema ID** which is a unique hash string
+  * Includes a collection of **object types**
 * **Object Type**
- * Identified by a unique storage ID
- * Includes a collection of **fields**
-* **Objects**
- * Objects have an associated object type
- * Objects have a schema version number
-* **Fields**
- * Is either **simple**, **complex**, or **counter**
- * Has a unique storage ID in the object type
-* **Simple Fields**
- * Holds an atomic, sortable value like `int` or `Date`
- * Primitive types are supported
- * Non-primitive types may be null
- * May optionally be **indexed**.
-* **Reference Fields**
- * A special type of simple field that holds a reference to an object
- * Always indexed
-* **Complex Fields**
- * Sets, Lists, and Maps
- * Complex fields have one or more **sub-fields**, which are always simple fields
- * A complex field may not be itself indexed, but any of its simple sub-field(s) may be
- * Sub-fields may have primitive type; if so, nulls are not allowed and `IllegalArgumentException` is thrown if you try to add one
-* **Counter Fields**
- * Optimized for lock-free add/subtract updates
- * Does not support indexing or `@OnChange`
-* **Composite Indexes**
- * An index on two or more simple fields
+  * Identified by a name that's unique in the schema
+  * Includes a collection of **fields**
+* **Object**
+  * Objects have an associated object type
+  * Objects have an associated schema
+* **Field**
+  * Is either **simple**, **complex**, or **counter**
+  * Identified by a name that's unique in the object type
+* **Simple Field**
+  * Holds an atomic, sortable value like `int` or `Date`
+  * Primitive types are supported
+  * Non-primitive types may be null
+  * May optionally be **indexed**
+* **Reference Field**
+  * A special simple field that holds a reference to an object
+  * Always indexed
+* **Complex Field**
+  * A Set, List, or Map
+  * Complex fields have one or more **sub-fields**, which are simple fields
+  * A complex field may not be itself indexed, but any of its simple sub-field(s) may be
+* **Counter Field**
+  * Optimized for lock-free add/subtract updates
+  * Does not support indexing or `@OnChange`
+* **Composite Indexe**
+  * An index on two or more simple fields
 
-All objects and fields have a unique **storage ID**. However, the same field may be contained in multiple object types (this is how Java sub-types are handled).
+Object types, fields, and indexes are assigned a unique **storage ID** which is used for encoding key/value pairs.
 
-Use of storage ID's can change arbitrarily across schema versions, subject to these restrictions:
-* The storage ID of an object type cannot also be used for an indexed field.
-* The same storage ID cannot be used for two indexed fields having different types.
-
-Permazen validates all of this for you, and will throw an exception if you try to do anything invalid.
+See <a href="https://github.com/permazen/permazen/blob/master/LAYOUT.md">LAYOUT.md</a> for details.

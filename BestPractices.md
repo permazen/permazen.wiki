@@ -46,19 +46,14 @@ Often a singleton database instance is needed.
 This is easy; here's an example:
 
 ```java
-@PermazenType
+@PermazenType(singleton = true)
 public abstract class Config {
 
     /**
      * Get the singleton instance.
      */
     public static Config getInstance() {
-        final PermazenTransaction jtx = PermazenTransaction.getCurrent();
-        try {
-            return jtx.getAll(Config.class).first();
-        } catch (NoSuchElementException e) {
-            return jtx.create(Config.class);
-        }
+        return PermazenTransaction.getCurrent().getSingleton(Config.class);
     }
 
     ...
@@ -100,7 +95,7 @@ Here's an example showing a `User` and `Account` classes:
 ```java
 public interface HasAccount {
 
-    @PermazenField(cascades = "load")
+    @PermazenField(forwardCascades = "load")
     @NotNull
     Account getAccount();
     void setAccount(Account account);
@@ -121,7 +116,9 @@ public interface Node extends PermazenObject {
     /**
      * Get the parent of this node, or null if node is the root.
      */
-    @PermazenField(cascades = { "tree", "ancestors" }, inverseCascades = { "tree", "descendants" })
+    @PermazenField(
+      forwardCascades = { "tree", "ancestors" },
+      inverseCascades = { "tree", "descendants" })
     Node getParent();
     void setParent(Node parent);
 
@@ -150,7 +147,7 @@ public interface Node extends PermazenObject {
 
 ## Getting Objects Into Transactions
 
-A common operation in many applications is when you want to reacquaint yourself with a database object. That is, you have a detached object from a prior transaction, and you want to find the current version of that object in the current transaction. Adding a `getDatabaseInstance()` method makes this easy:
+A common operation in many applications is when you want to reacquaint yourself with a database object. That is, you have a detached object from a prior transaction, and you want to find the current version of that object in the current transaction. You can do something like this:
 
 ```java
 public interface HasDatabaseInstance<T extends HasDatabaseInstance<T>> extends PermazenObject {
@@ -159,9 +156,8 @@ public interface HasDatabaseInstance<T extends HasDatabaseInstance<T>> extends P
      * Get the instance in the current transaction corresponding to
      * this instance, wherever it came from.
      */
-    @SuppressWarnings("unchecked")
     public T getDatabaseInstance() {
-        return (T)PermazenTransaction.getCurrent().getJObject(this);
+        return PermazenTransaction.getCurrent().get(this);
     }
 }
 
@@ -190,7 +186,7 @@ public void doWhatever() {
 }
 ```
 
-Moreover, because a retried exception may have actually succeeded the first time, transactions must be written so as to be idempotent. Often this is already the case (e.g., creating a new user where the username must be unique), but in cases where it's not, the `java.util.UUID` class can be used make things idempotent:
+Moreover, because a retried exception may have actually succeeded the first time (in some databases), transactions must be written so as to be idempotent. Often this is already the case (e.g., creating a new user where the username must be unique), but in cases where it's not, the `java.util.UUID` class can be used make things idempotent:
 
 ```java
 @PermazenType
@@ -218,12 +214,12 @@ public abstract class AccountCharge {
     private static void charge(String username, float amount, UUID uuid) {
 
         // Ensure we don't add the same charge twice
-        if (JTransction.getCurrent().getAll(AccountCharge.class)
+        if (PermazenTransction.getCurrent().getAll(AccountCharge.class)
           .stream().anyMatch(charge -> charge.getUUID().equals(uuid)))
             return;                      // we already added it, bail out!
 
         // Add new charge
-        final AccountCharge charge = JTransction.getCurrent().create(AccountCharge.class);
+        final AccountCharge charge = PermazenTransction.getCurrent().create(AccountCharge.class);
         charge.setUsername(username);
         charge.setAmount(amount);
         charge.setUUID(uuid);
@@ -249,7 +245,7 @@ For example, suppose a manager wants to be notified whenever the average salary 
 
 ```java
 @PermazenType
-public class Employee implements JObjecgt {
+public class Employee implements PermazenObject {
 
   // Fields
 
@@ -337,60 +333,10 @@ In particular, use it when implementing a paging table view with *Previous* and 
 
 #### Build-Time Schema Checks
 
-Permazen verifies schema compatibility at the start of each transaction, and the schema is derived automatically from your Java classes, so it's important to know when changes to your Java classes are going to result in a new, incompatible schema. While this safety guarantee is good, it's nice to know about any problems at build time rather than at run time.
+Permazen verifies schema compatibility at the start of each transaction, and the schema is derived automatically from your Java classes. Permazen handles the structural part of schema changes automatically, but often you'll need to do "fixups" as well. For this reason, it's good to set up your build so that it will fail if your schema is changes unexpectedly due to changes in your model classes.
 
-If you build using Maven, you can use the [Permazen Maven Plugin](http://permazen.github.io/permazen/site/permazen-maven-plugin/plugin-info.html) to check. For `ant` users, the Permazen [ant task](http://permazen.github.io/permazen/site/apidocs/io/permazen/ant/SchemaGeneratorTask.html) works similarly.
+If you build using Maven, you can use the [Permazen Maven Plugin](https://github.com/permazen/permazen/#maven-plugin) to check. For `ant` users, the Permazen [ant task](http://permazen.github.io/permazen/site/apidocs/io/permazen/ant/SchemaGeneratorTask.html) works similarly.
 
-#### Schema Garbage Collection
+#### Schema Updates
 
-Permazen records information about each schema in use in a special meta-data area of the key/value database. As the current schema changes over time, obsolete schema version meta-data accumulates. Although it doesn't take up much room, you can choose to "garbage collect" these obsolete schema versions. There is a CLI command for doing this, or you can do it programmatically. For example, in simple setups (e.g., only a single node and therefore no rolling upgrades), you may want to garbage collect obsolete schemas programmatically.
-
-The example below does two things: (a) upgrade all objects to the current schema version, then (b) discards meta-data regarding any obsolete schema versions. Note that `deleteSchemaVersion()` will throw an exception if any objects having that version still exist (for safety), so in the code below (a) must occur prior to (b). Alternatively, you could perform step (b) without upgrading everything in step (a) if you only delete schema versions having no remaining objects; this additional condition is shown in the commented out line.
-
-```java
-import io.permazen.PermazenObject;
-import io.permazen.PermazenTransaction;
-import io.permazen.core.Transaction;
-
-import java.util.ArrayList;
-
-import javax.annotation.PostConstruct;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.transaction.annotation.Transactional;
-
-/**
- * Bean that automatically upgrades all database objects to the current
- * schema version and discards meta-data regarding obsolete schema versions.
- */
-public class SchemaScrubber {
-
-    private final Logger log = LoggerFactory.getLogger(this.getClass());
-
-    @PostConstruct
-    @Transactional
-    public void start() {
-
-        // Upgrade all database objects to the current schema version
-        final PermazenTransaction jtx = PermazenTransaction.getCurrent();
-        jtx.getAll(PermazenObject.class).forEach(PermazenObject::upgrade);
-
-        // Delete any obsolete schema version meta-data
-        final Transaction tx = jtx.getTransaction();
-        final int currentVersion = tx.getSchema().getVersionNumber();
-        this.log.info("scrubbing obsolete schema versions; current version is " + currentVersion);
-        new ArrayList<Integer>(tx.getSchemas().getVersions().keySet()).stream()
-          .filter(v -> v != currentVersion)
-          // .filter(v -> !tx.queryVersion().containsKey(v))
-          .forEach(v -> {
-              this.log.info("deleting meta-data for obsolete schema version " + v);
-              tx.deleteSchemaVersion(v);
-          });
-    }
-}
-```
-
-Note you can also do this via the CLI:
-  * `eval all().forEach(PermazenObject::upgrade)` will upgrade the entire database
-  * `jsck -gc` garbage collects unused schema versions
+Permazen records information about each schema in use in a special meta-data area of the key/value database. By default, obsolete schema versions (i.e., schemas for which zero object having that schema exist in the database) are automatically garbage collected. However, when updating to a new schema, Permazen doesn't automatically migrate existing objects; objects are only migrated on-demand, as they are encountered. If you want to proactively search and migrate objects from older schemas, you can find them using `PermazenTransaction.querySchemaIndex()` by excluding the current schema (which is `permazen.getSchemaModel().getSchemaId()`).

@@ -9,7 +9,7 @@ Here's a quick comparison between Permazen and JPA, the most common Java persist
 | Query language    | JPQL, SQL, Criteria | None; just use regular Java |
 | Compile-time type safety | Only with Criteria | Always        |
 | Configuration     | Java Annotations + XML | Java Annotations |
-| Number of annotation classes | 89      | 12            |
+| Number of annotation classes | 89      | 17            |
 | Simple data types | SQL data types | Primitives, Date, etc. + any user-definable |
 | Array types       | `byte[]` only | Any type including multi-dimensional |
 | Indexable data types | SQL data types | Any type      |
@@ -38,9 +38,6 @@ Here's a quick comparison between Permazen and JPA, the most common Java persist
 | Delete actions    | Supported via DDL | Supported     |
 | Watch for DB changes | Not supported | Supported     |
 | XML import/export objects | Not supported | Supported     |
-| Command-line client | Only via SQL database | Supported     |
-| CLI parses Java expressions | Not supported | Supported     |
-| Vaadin GUI auto-generator | Not supported | Supported     |
 
 # Problems & Solutions
 
