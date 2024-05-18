@@ -88,7 +88,7 @@ declared by a Java interface, and then query the index for objects having
 any type that implements the interface.
 
 All core API fields have a strictly well-defined type, sort ordering,
-and serialized encoding as `byte[]` values (see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/core/FieldType.html[FieldType]).
+and serialized encoding as `byte[]` values (see http://permazen.github.io/permazen/site/apidocs/index.html?io/permazen/encoding/Encoding.html[Encoding]).
 Along with "atomic" field types, the core API includes support for a few special
 field types, including reference types (i.e., "pointers"), identifier
 list "enum" types, lock-free counter types. The core API also supports
